@@ -1,0 +1,130 @@
+# camreel
+
+Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), keyed to the real HTML sections of your page.
+
+- **Shots belong to sections.** `at: '#features'` means "be here when `#features` is centred on screen". Edit the copy or resize the window and the shots move with it.
+- **Native scrolling.** No scroll container and no fake page height. Your text stays ordinary HTML.
+- **No overshoot.** The camera flows through each shot without swinging past the positions you gave it.
+- **Idle when still.** Works with `frameloop="demand"`.
+- **Respects reduced motion.** Those visitors get cuts between shots instead of moves.
+
+[Live demo](https://rajneesh-18.github.io/camreel/)
+
+## Install
+
+```sh
+npm install camreel three @react-three/fiber
+```
+
+Requires React 19 and React Three Fiber 9. The package is ESM only.
+
+## Use
+
+Fix the canvas behind the page, then list your shots.
+
+```tsx
+import { Canvas } from '@react-three/fiber'
+import { Reel, ReelCamera, ReelGroup } from 'camreel'
+
+const shots = [
+  { at: '#hero', position: [0, 1, 8], lookAt: [0, 0, 0], fov: 40 },
+  { at: '#features', position: [6, 2, 4], lookAt: [0, 0, 0] },
+  { at: '#pricing', position: [0, 6, 1], lookAt: [0, 0, 0], fov: 30 },
+] as const
+
+const poses = [
+  { at: '#hero', rotation: [0, 0, 0] },
+  { at: '#pricing', rotation: [0, Math.PI * 2, 0] },
+] as const
+
+export function Page() {
+  return (
+    <>
+      <div style={{ position: 'fixed', inset: 0, zIndex: -1 }}>
+        <Canvas frameloop="demand">
+          <ambientLight />
+          <Reel>
+            <ReelCamera shots={shots} />
+            <ReelGroup poses={poses}>
+              <mesh>
+                <boxGeometry />
+                <meshStandardMaterial />
+              </mesh>
+            </ReelGroup>
+          </Reel>
+        </Canvas>
+      </div>
+      <main>
+        <section id="hero" style={{ minHeight: '100vh' }}>…</section>
+        <section id="features" style={{ minHeight: '100vh' }}>…</section>
+        <section id="pricing" style={{ minHeight: '100vh' }}>…</section>
+      </main>
+    </>
+  )
+}
+```
+
+Define `shots` and `poses` outside the component, or with `useMemo`, so they aren't recomputed on every render.
+
+## API
+
+### `<Reel>`
+
+Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
+
+| Prop | Default | |
+| --- | --- | --- |
+| `smooth` | `0.15` | Seconds the scene takes to catch up with the page. Use `0` with a smooth-scroll library such as Lenis. |
+| `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
+
+### `<ReelCamera shots>`
+
+Moves the canvas's default camera. Each shot takes `at`, `curve`, and any of `position`, `lookAt`, `fov` and `zoom`. A property left out of a shot is interpolated between the shots that do set it.
+
+### `<ReelGroup poses>`
+
+A `<group>` that moves. Each pose takes `at`, `curve`, and any of `position`, `rotation` and `scale`. Rotation is in radians and interpolated per axis, so full turns work.
+
+### `at`
+
+| Value | Reached when |
+| --- | --- |
+| `'#features'` | the first element matching the CSS selector is centred in the viewport |
+| `0.5` | the page is scrolled halfway |
+| `{ target, align, offset }` | `target` (a selector or ref) meets the viewport at `align` (`'start'`, `'center'` or `'end'`), plus `offset` pixels |
+
+### `curve`
+
+How a key travels to the next one.
+
+| Value | |
+| --- | --- |
+| `'smooth'` | flows through keys without stopping (default) |
+| `'linear'` | constant speed |
+| `'settle'` | eases to a stop at both ends |
+| `'cut'` | holds, then jumps |
+
+### `useReel()`
+
+Live scroll state: `progress` (0 to 1), `y`, `max` and `reduced`. Read it inside `useFrame`; it never causes a re-render.
+
+### `useSectionProgress(target)`
+
+Returns a function giving an element's progress through the viewport, from 0 as it enters to 1 as it leaves.
+
+```tsx
+const progress = useSectionProgress('#features')
+useFrame(() => { material.current.opacity = progress() })
+```
+
+Camera and group moves are applied before your own `useFrame` callbacks, so you can layer motion on top.
+
+## Limits
+
+- Tracks the window's scroll, not a scrolling element inside the page.
+- Don't anchor to `position: sticky` or `fixed` elements. Anchor to their parent instead.
+- Moves the camera, so don't combine it with `OrbitControls`.
+
+## License
+
+MIT

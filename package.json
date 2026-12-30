@@ -1,0 +1,71 @@
+{
+  "name": "camreel",
+  "version": "0.1.0",
+  "description": "Scroll-driven camera moves for React Three Fiber, keyed to the real HTML sections of your page.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "react-three-fiber",
+    "r3f",
+    "three",
+    "threejs",
+    "scroll",
+    "scrollytelling",
+    "camera",
+    "animation",
+    "webgl",
+    "3d",
+    "react"
+  ],
+  "scripts": {
+    "dev": "vite demo",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build:demo": "vite build demo",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "@react-three/fiber": ">=9.0.0 <10",
+    "react": ">=19",
+    "three": ">=0.156"
+  },
+  "devDependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/test-renderer": "^9.1.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rajneesh-18/camreel.git"
+  },
+  "homepage": "https://rajneesh-18.github.io/camreel/",
+  "bugs": {
+    "url": "https://github.com/rajneesh-18/camreel/issues"
+  },
+  "author": "rajneesh-18"
+}
