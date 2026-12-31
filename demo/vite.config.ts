@@ -5,5 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react()],
-  resolve: { alias: { camreel: fileURLToPath(new URL('../src/index.ts', import.meta.url)) } },
+  resolve: { alias: [
+      { find: /^camreel$/, replacement: fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
+      { find: /^camreel\/debug$/, replacement: fileURLToPath(new URL('../src/debug.ts', import.meta.url)) },
+    ] },
 })

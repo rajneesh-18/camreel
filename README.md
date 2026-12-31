@@ -119,6 +119,25 @@ useFrame(() => { material.current.opacity = progress() })
 
 Camera and group moves are applied before your own `useFrame` callbacks, so you can layer motion on top.
 
+## Finding camera positions
+
+Add the debug panel while you build. It lists your shots, shows which one you are on, and lets you drag the camera and copy the result as a shot.
+
+```tsx
+import { ReelDebug } from 'camreel/debug'
+
+<Reel>
+  <ReelCamera shots={shots} />
+  {import.meta.env.DEV && <ReelDebug />}
+</Reel>
+```
+
+1. Click a shot in the panel to scroll to it.
+2. Press **Move camera**. Drag to orbit, right-drag to pan, scroll to zoom.
+3. Press **Copy shot** and paste it over that shot in your code. Press Escape to go back to scrolling.
+
+`import.meta.env.DEV` is Vite's flag; use `process.env.NODE_ENV !== 'production'` elsewhere. [Try it in the demo](https://rajneesh-18.github.io/camreel/?debug).
+
 ## Limits
 
 - Tracks the window's scroll, not a scrolling element inside the page.

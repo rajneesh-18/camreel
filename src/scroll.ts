@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import type { Shot } from './reel.js'
 
 export type Target = string | RefObject<HTMLElement | null>
 
@@ -29,6 +30,12 @@ export class ScrollState {
   reduced = false
   /** Increases whenever layout changes, so cached offsets can be recomputed. */
   version = 0
+  /** The mounted ReelCamera's shots, for the debug panel. */
+  shots: readonly Shot[] = []
+  /** Where the camera was last pointed, if its shots say. */
+  lookAt: readonly number[] | null = null
+  /** True while the debug panel, not the shots, controls the camera. */
+  freeCamera = false
   private warned = new Set<string>()
 
   /** Smoothed page progress, 0 to 1. */

@@ -103,7 +103,8 @@ export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' |
   return useScrollState()
 }
 
-function useScrollState(): ScrollState {
+/** Internal: the full state, shared with the debug panel. */
+export function useScrollState(): ScrollState {
   const scroll = useContext(ReelContext)
   if (!scroll) throw new Error('[camreel] This must be used inside <Reel>, within <Canvas>.')
   return scroll
@@ -176,7 +177,19 @@ const shotChannels: Channels<Shot> = {
 /** Moves the canvas's default camera through a list of shots. */
 export function ReelCamera({ shots }: { shots: readonly Shot[] }) {
   const camera = useThree((state) => state.camera)
+  const scroll = useScrollState()
+
+  useLayoutEffect(() => {
+    scroll.shots = shots
+    return () => {
+      scroll.shots = []
+      scroll.lookAt = null
+    }
+  }, [scroll, shots])
+
   useTracks(shots, shotChannels, ({ position, lookAt, fov, zoom }) => {
+    if (scroll.freeCamera) return
+    scroll.lookAt = lookAt ?? null
     if (position) camera.position.fromArray(position)
     if (lookAt) camera.lookAt(lookAt[0]!, lookAt[1]!, lookAt[2]!)
     let lensChanged = false

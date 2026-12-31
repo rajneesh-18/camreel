@@ -1,8 +1,12 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { StrictMode, useMemo } from 'react'
+import { lazy, StrictMode, Suspense, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DoubleSide, Vector2 } from 'three'
 import { Reel, ReelCamera, ReelGroup, type Pose, type Shot, type Vec3 } from 'camreel'
+
+// Open the demo with ?debug to try the panel.
+const debug = new URLSearchParams(location.search).has('debug')
+const ReelDebug = lazy(() => import('camreel/debug').then((m) => ({ default: m.ReelDebug })))
 
 const wideShots: Shot[] = [
   { at: '#intro', position: [-2.2, 1.4, 9], lookAt: [-1.7, 0, 0], fov: 40 },
@@ -132,6 +136,7 @@ function App() {
           <Reel>
             <Camera />
             <Lens />
+            {debug && <Suspense fallback={null}><ReelDebug /></Suspense>}
           </Reel>
         </Canvas>
       </div>

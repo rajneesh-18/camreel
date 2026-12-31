@@ -3,6 +3,8 @@ import { useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
 import type { PerspectiveCamera } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { ReelDebug } from '../src/debug.js'
+import { shotSource } from '../src/format.js'
 import { Reel, ReelCamera, ReelGroup, useSectionProgress, type ReelProps } from '../src/index.js'
 
 const VIEWPORT = 1000
@@ -60,6 +62,7 @@ async function mount(props: Partial<ReelProps> = {}) {
       ]} />
       <ReelGroup poses={[{ at: 0, scale: 1, curve: 'linear' }, { at: 1, scale: 3 }]} />
       <Probe />
+      {props.children}
     </Reel>,
   )
   const frame = (delta = 0.016) => renderer.advanceFrames(1, delta)
@@ -129,4 +132,38 @@ test('a missing section warns once and its key is skipped', async () => {
   scrollTo(500)
   await frame()
   expect(camera.position.x).toBe(0)
+})
+
+test('debug panel lists shots, frees the camera and gives it back', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(((options: ScrollToOptions) => scrollTo(options.top!)) as typeof window.scrollTo)
+  const { renderer, frame, camera } = await mount({ children: <ReelDebug /> })
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  const rows = () => [...root.querySelectorAll<HTMLButtonElement>('li button')]
+  expect(rows().map((row) => row.textContent)).toEqual(['#a0px', '#b1000px', '#c2000px'])
+
+  rows()[1]!.click()
+  await frame()
+  expect(rows()[1]!.getAttribute('aria-current')).toBe('true')
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+
+  const move = root.querySelector<HTMLButtonElement>('.move')!
+  move.click()
+  camera.position.set(1, 2, 3)
+  await frame()
+  expect(camera.position.toArray()).toEqual([1, 2, 3])
+  expect(root.querySelector('pre')!.textContent).toContain('position: [1, 2, 3]')
+
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  await frame()
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+
+  await renderer.unmount()
+  expect(document.querySelector('[data-camreel-debug]')).toBeNull()
+})
+
+test('copied shots are valid source and keep the shot\'s other settings', () => {
+  const source = shotSource({ at: { target: "[data-x='1']", align: 'start' }, fov: 40, curve: 'settle' }, [1.23456, -0.001, 3], [0, 0, 0])
+  expect(new Function(`return ${source}`)()).toEqual({
+    at: { target: "[data-x='1']", align: 'start' }, position: [1.23, 0, 3], lookAt: [0, 0, 0], fov: 40, curve: 'settle',
+  })
 })

@@ -10,7 +10,7 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "camreel": ["./src/index.ts"] }
+    "paths": { "camreel": ["./src/index.ts"], "camreel/debug": ["./src/debug.ts"] }
   },
   "include": ["src", "test", "demo"]
 }
