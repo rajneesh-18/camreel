@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { useThree } from '@react-three/fiber'
+import { act, useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
 import { AnimationClip, AnimationMixer, Object3D, Vector3, VectorKeyframeTrack, type PerspectiveCamera } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReelDebug } from '../src/debug.js'
-import { shotSource } from '../src/format.js'
+import { editShot, shotSource, shotsSource } from '../src/format.js'
 import { Reel, ReelCamera, ReelGroup, useReel, useReelValue, useSectionProgress, type ReelProps, type Shot } from '../src/index.js'
 
 const VIEWPORT = 1000
@@ -166,7 +166,10 @@ test('debug panel lists shots, frees the camera and gives it back', async () => 
 })
 
 test('copied shots are valid source and keep the shot\'s other settings', () => {
-  const source = shotSource({ at: { target: "[data-x='1']", align: 'start' }, fov: 40, curve: 'settle' }, [1.23456, -0.001, 3], [0, 0, 0])
+  const source = shotSource(editShot(
+    { at: { target: "[data-x='1']", align: 'start' }, fov: 40, curve: 'settle' },
+    { position: [1.23456, -0.001, 3], lookAt: [0, 0, 0] }, false,
+  ))
   expect(new Function(`return ${source}`)()).toEqual({
     at: { target: "[data-x='1']", align: 'start' }, position: [1.23, 0, 3], lookAt: [0, 0, 0], fov: 40, curve: 'settle',
   })
@@ -247,9 +250,11 @@ test('follows a scroll container', async () => {
 })
 
 test('copying on a portrait canvas changes only the portrait overrides', () => {
-  const source = shotSource({ at: '#a', position: [1, 1, 1], hold: 0.5 }, [2, 2, 2], [0, 1, 0], true)
+  const source = shotSource(editShot(
+    { at: '#a', position: [1, 1, 1], hold: 0.5 }, { position: [2, 2, 2], lookAt: [0, 1, 0], fov: 60 }, true,
+  ))
   expect(new Function(`return ${source}`)()).toEqual({
-    at: '#a', position: [1, 1, 1], hold: 0.5, portrait: { position: [2, 2, 2], lookAt: [0, 1, 0] },
+    at: '#a', position: [1, 1, 1], hold: 0.5, portrait: { position: [2, 2, 2], lookAt: [0, 1, 0], fov: 60 },
   })
 })
 
@@ -358,4 +363,61 @@ test('smoothing takes the same time at 30 and 120 frames a second', async () => 
     return x
   }
   expect(await after(30)).toBeCloseTo(await after(120), 5)
+})
+
+test('keeping a shot uses it at once, until the code changes the list', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(((options: ScrollToOptions) => scrollTo(options.top!)) as typeof window.scrollTo)
+  const first: Shot[] = [{ at: '#a', position: [0, 0, 10], lookAt: [0, 0, 0], fov: 50 }, { at: '#b', position: [10, 0, 0] }]
+  let camera!: PerspectiveCamera
+  const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+  const scene = (shots: Shot[]) => <Reel smooth={0}><ReelCamera shots={shots} /><Probe /><ReelDebug /></Reel>
+  const renderer = await create(scene(first))
+  const frame = () => renderer.advanceFrames(1, 0.016)
+  await frame()
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  const press = (name: string) => root.querySelector<HTMLButtonElement>(name)!.click()
+  const label = () => root.querySelector('li')!.textContent
+
+  press('.move')
+  camera.position.set(1, 2, 3)
+  const lens = root.querySelector<HTMLInputElement>('.lens input')!
+  lens.value = '70'
+  lens.dispatchEvent(new Event('input'))
+  await frame()
+  await act(async () => press('.keep'))
+  await frame()
+  expect(label()).toBe('#aedited, 0px')
+  expect(camera.fov).toBe(70)
+  scrollTo(1000)
+  await frame()
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+  scrollTo(0)
+  await frame()
+  expect(camera.position.toArray()).toEqual([1, 2, 3])
+  expect(first[0]!.position).toEqual([0, 0, 10])
+
+  await renderer.update(scene([{ at: '#a', position: [4, 4, 4] }]))
+  await frame()
+  expect(camera.position.toArray()).toEqual([4, 4, 4])
+  expect(label()).toBe('#a0px')
+})
+
+test('cancelling puts the lens and camera back', async () => {
+  const { frame, camera } = await mount({ children: <ReelDebug /> })
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  root.querySelector<HTMLButtonElement>('.move')!.click()
+  camera.position.set(1, 2, 3)
+  camera.fov = 90
+  root.querySelector<HTMLButtonElement>('.cancel')!.click()
+  await frame()
+  expect(camera.position.toArray()).toEqual([0, 0, 10])
+  expect(camera.fov).toBe(50)
+})
+
+test('the whole list copies as valid source', () => {
+  const shots: Shot[] = [
+    { at: '#a', position: [1, 2, 3], shift: [0.2, 0], portrait: { position: [4, 5, 6] } },
+    { at: 0.5, curve: 'cut', hold: 1 },
+  ]
+  expect(new Function(`return ${shotsSource(shots)}`)()).toEqual(shots)
 })

@@ -36,6 +36,8 @@ export class ScrollState {
   version = 0
   /** The mounted ReelCamera's shots, for the debug panel. */
   shots: readonly Shot[] = []
+  /** Replaces the camera's shots until the page reloads or the code changes them. */
+  editShots: ((shots: readonly Shot[]) => void) | null = null
   /** Where the camera was last pointed, if its shots say. */
   lookAt: readonly number[] | null = null
   /** True while the debug panel, not the shots, controls the camera. */

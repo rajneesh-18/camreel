@@ -1,4 +1,4 @@
-import type { Shot } from './types.js'
+import type { Shot, Vec3 } from './types.js'
 import type { Anchor } from './scroll.js'
 
 export function anchorLabel(at: Anchor): string {
@@ -9,21 +9,32 @@ export function anchorLabel(at: Anchor): string {
 }
 
 /**
- * Source code for `shot` with a new camera position and look-at point. On a
- * portrait canvas they go into the shot's portrait overrides.
+ * `shot` with new settings, rounded so the source stays readable. On a portrait
+ * canvas they go into the shot's portrait overrides.
  */
-export function shotSource(
+export function editShot(
   shot: Shot,
-  position: readonly number[],
-  lookAt: readonly number[],
-  portrait = false,
-): string {
-  const moved = { position, lookAt }
-  const base = settings(portrait ? shot : { ...shot, ...moved } as Shot)
-  const overrides = portrait ? { ...shot.portrait, ...moved } as Shot : shot.portrait
-  const lines = [`at: ${anchorSource(shot.at)}`, ...base]
-  if (overrides) lines.push(`portrait: { ${settings(overrides).join(', ')} }`)
+  change: { position: Vec3; lookAt: Vec3; fov?: number },
+  portrait: boolean,
+): Shot {
+  const moved = {
+    position: round(change.position),
+    lookAt: round(change.lookAt),
+    ...(change.fov !== undefined && { fov: change.fov }),
+  }
+  return portrait ? { ...shot, portrait: { ...shot.portrait, ...moved } } : { ...shot, ...moved }
+}
+
+/** Source code for a shot. */
+export function shotSource(shot: Shot): string {
+  const lines = [`at: ${anchorSource(shot.at)}`, ...settings(shot)]
+  if (shot.portrait) lines.push(`portrait: { ${settings(shot.portrait).join(', ')} }`)
   return `{\n${lines.map((line) => `  ${line},\n`).join('')}}`
+}
+
+/** Source code for a whole list of shots. */
+export function shotsSource(shots: readonly Shot[]): string {
+  return `[\n${shots.map((shot) => `${shotSource(shot).replace(/^/gm, '  ')},\n`).join('')}]`
 }
 
 function settings(shot: Omit<Shot, 'at'>): string[] {
@@ -52,6 +63,10 @@ function quote(text: string): string {
 }
 
 function vector(values: readonly number[]): string {
+  return `[${round(values).join(', ')}]`
+}
+
+function round<T extends readonly number[]>(values: T): T {
   // Adding 0 turns -0 into 0.
-  return `[${values.map((value) => Number(value.toFixed(2)) + 0).join(', ')}]`
+  return values.map((value) => Number(value.toFixed(2)) + 0) as readonly number[] as T
 }
