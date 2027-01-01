@@ -1,0 +1,6 @@
+body { margin: 0; background: #eceef2; color: #1b2030; font: 1.125rem/1.6 system-ui, sans-serif; }
+.stage { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+main { position: relative; pointer-events: none; }
+section { box-sizing: border-box; min-height: 130vh; max-width: 30rem; padding: 0 2rem; display: flex; flex-direction: column; justify-content: center; }
+h2 { margin: 0; font-size: 2.5rem; line-height: 1.1; }
+@media (max-aspect-ratio: 1) { section { justify-content: flex-end; padding-bottom: 45vh; } }

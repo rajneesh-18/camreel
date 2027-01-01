@@ -78,14 +78,12 @@ export function Reel({ children, smooth = 0.15, reducedMotion = 'cut', container
       console.warn('[camreel] The container ref is empty, so the page scroll is used instead.')
     }
     scroll.container = element
+    scroll.onMeasure = invalidate
     const onScroll = () => {
       scroll.read()
       invalidate()
     }
-    const onLayout = () => {
-      scroll.measure()
-      invalidate()
-    }
+    const onLayout = () => scroll.measure()
     onLayout()
     // Start in place when the browser restores a scroll position.
     scroll.y = scroll.targetY
@@ -122,7 +120,7 @@ export function Reel({ children, smooth = 0.15, reducedMotion = 'cut', container
 }
 
 /** Live scroll state. Read it inside `useFrame`; it does not re-render. */
-export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced'>> {
+export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced' | 'measure'>> {
   return useScrollState()
 }
 
@@ -298,4 +296,34 @@ export function ReelGroup({ poses, ...props }: ReelGroupProps) {
     if (scale) group.current.scale.fromArray(scale)
   })
   return <group {...props} ref={group} />
+}
+
+export interface ValueKey<T extends number | readonly number[]> extends Key {
+  value: T
+  /** Replaces any of the above when the canvas is taller than it is wide. */
+  portrait?: Overrides<ValueKey<T>>
+}
+
+const valueChannels: Channels<ValueKey<number | readonly number[]>> = {
+  value: ({ value }) => (typeof value === 'number' ? [value] : value),
+}
+
+/**
+ * Animates anything else: lights, materials, uniforms, animation clips. Calls
+ * `apply` every rendered frame with the value at the current scroll position.
+ * An array value is reused between frames, so copy it if you keep it.
+ */
+export function useReelValue(keys: readonly ValueKey<number>[], apply: (value: number) => void): void
+export function useReelValue(
+  keys: readonly ValueKey<readonly number[]>[],
+  apply: (value: number[]) => void,
+): void
+export function useReelValue(
+  keys: readonly ValueKey<number | readonly number[]>[],
+  apply: ((value: number) => void) | ((value: number[]) => void),
+): void {
+  const single = typeof keys[0]?.value === 'number'
+  useTracks(useOriented(keys), valueChannels, ({ value }) => {
+    if (value) (apply as (value: number | number[]) => void)(single ? value[0]! : value)
+  })
 }

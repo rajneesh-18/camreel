@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const pages = {
   lens: { path: '/', sections: ['intro', 'apart', 'iris', 'together'] },
+  lighthouse: { path: '/lighthouse/', sections: ['dawn', 'noon', 'dusk', 'night'] },
   radio: { path: '/radio/', sections: ['radio', 'tune', 'reach', 'power', 'end'] },
 }
 

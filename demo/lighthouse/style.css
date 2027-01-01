@@ -1,0 +1,18 @@
+/* --ink is animated by the scene, so text stays readable as the sky changes. */
+:root { --ink: rgb(28 38 56); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f1c9b4; color: var(--ink); font: 1.125rem/1.6 Georgia, 'Times New Roman', serif; }
+.stage { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+main { position: relative; pointer-events: none; }
+section { min-height: 170vh; display: flex; align-items: center; padding: 0 clamp(1.25rem, 8vw, 8rem); }
+section > div { max-width: 23rem; pointer-events: auto; }
+h1, h2 { margin: 0 0 1rem; font-weight: 400; line-height: 1.05; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.75rem, 6vw, 4.75rem); }
+h2 { font-size: clamp(2.25rem, 4.5vw, 3.5rem); }
+p { margin: 0 0 1rem; }
+a { color: inherit; text-underline-offset: 0.25em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid; outline-offset: 4px; }
+@media (max-aspect-ratio: 1) {
+  section { align-items: flex-end; padding-bottom: 46vh; }
+}

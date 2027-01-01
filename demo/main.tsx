@@ -144,7 +144,7 @@ function App() {
           <h1>Scroll moves the camera</h1>
           <p>camreel ties React Three Fiber camera shots to the sections of an ordinary web page.</p>
           <code>npm install camreel</code>
-          <p className="links"><a href="./radio/">Product page demo</a> <a href="?debug">Debug panel</a> <a href="https://github.com/rajneesh-18/camreel">GitHub</a></p>
+          <p className="links"><a href="./radio/">Product page demo</a> <a href="./lighthouse/">Story demo</a> <a href="?debug">Debug panel</a> <a href="https://github.com/rajneesh-18/camreel">GitHub</a></p>
         </div></section>
         <section id="apart" className="right"><div>
           <h2>Shots belong to sections</h2>

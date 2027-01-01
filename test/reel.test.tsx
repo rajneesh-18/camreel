@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
-import { Vector3, type PerspectiveCamera } from 'three'
+import { AnimationClip, AnimationMixer, Object3D, Vector3, VectorKeyframeTrack, type PerspectiveCamera } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReelDebug } from '../src/debug.js'
 import { shotSource } from '../src/format.js'
-import { Reel, ReelCamera, ReelGroup, useSectionProgress, type ReelProps, type Shot } from '../src/index.js'
+import { Reel, ReelCamera, ReelGroup, useReel, useReelValue, useSectionProgress, type ReelProps, type Shot } from '../src/index.js'
 
 const VIEWPORT = 1000
 let scrollY = 0
@@ -264,4 +264,54 @@ test('shift moves the picture on screen without moving the camera', async () => 
   expect(camera.position.toArray()).toEqual([0, 0, 5])
   await renderer.update(<Reel smooth={0}><Probe /></Reel>)
   expect(camera.view?.enabled).toBeFalsy()
+})
+
+test('useReelValue drives numbers, colours and animation clips', async () => {
+  const model = new Object3D()
+  const mixer = new AnimationMixer(model)
+  mixer.clipAction(new AnimationClip('lift', 2, [new VectorKeyframeTrack('.position', [0, 2], [0, 0, 0, 0, 8, 0])])).play()
+  let intensity = -1
+  let colour: number[] = []
+  const Values = () => {
+    useReelValue([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 10 }], (value) => { intensity = value })
+    useReelValue([{ at: 0, value: [1, 0, 0], curve: 'linear' }, { at: 1, value: [0, 0, 1] }], (value) => { colour = [...value] })
+    useReelValue([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 1.99 }], (time) => { mixer.setTime(time) })
+    return null
+  }
+  const { frame } = await mount({ children: <Values /> })
+  expect(intensity).toBe(0)
+  scrollTo(1000) // halfway: the page scrolls 2000px
+  await frame()
+  expect(intensity).toBeCloseTo(5)
+  expect(colour).toEqual([0.5, 0, 0.5])
+  expect(model.position.y).toBeCloseTo(3.98)
+})
+
+test('each section is measured once per layout, however many tracks use it', async () => {
+  const section = document.querySelector('#b')!
+  const measure = vi.fn(section.getBoundingClientRect)
+  section.getBoundingClientRect = measure
+  const poses = [{ at: '#a', scale: 1 }, { at: '#b', scale: 2 }]
+  const { frame } = await mount({ children: Array.from({ length: 50 }, (_, i) => <ReelGroup key={i} poses={poses} />) })
+  await frame()
+  // StrictMode is off, so one measure pass on mount.
+  expect(measure).toHaveBeenCalledTimes(1)
+})
+
+test('measure() picks up sections that were replaced at the same page size', async () => {
+  let measure!: () => void
+  const Grab = () => { const reel = useReel(); measure = () => reel.measure(); return null }
+  const { frame, camera } = await mount({ children: <Grab /> })
+  const [a, b] = [document.querySelector('#a')!, document.querySelector('#b')!]
+  a.id = 'b'
+  b.id = 'a'
+  measure()
+  await frame()
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+})
+
+test('the panel marks a shot that another one covers', async () => {
+  await mount({ children: <><ReelCamera shots={[{ at: 0, position: [0, 0, 1] }, { at: '#a', position: [0, 0, 2] }, { at: 1, position: [0, 0, 3] }]} /><ReelDebug /></> })
+  const rows = [...document.querySelector('[data-camreel-debug]')!.shadowRoot!.querySelectorAll('li button')]
+  expect(rows.map((row) => row.textContent)).toEqual(['0%hidden by #a', '#a0px', '100%2000px'])
 })

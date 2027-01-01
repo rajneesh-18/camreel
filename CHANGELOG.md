@@ -6,6 +6,8 @@ Added
 
 - `<ReelDebug />` from `camreel/debug`: lists shots, lets you drag the camera, and copies the result as a shot.
 - `portrait`: different settings for tall screens, on shots and poses.
+- `useReelValue`: animate lights, materials, colours, animation clips or anything else.
+- `useReel().measure()`: measure sections again after a change camreel can't see.
 - `hold`: stay at a shot or pose while the page scrolls.
 - `shift`: slide the picture across the screen to make room for text.
 - `path="orbit"` on `<ReelCamera>`: travel around the look-at point instead of in a straight line.

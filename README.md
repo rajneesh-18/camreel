@@ -9,13 +9,15 @@ Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), ke
 - **Idle when still.** Works with `frameloop="demand"`.
 - **Respects reduced motion.** Those visitors get cuts between shots instead of moves.
 
-Demos: [lens](https://rajneesh-18.github.io/camreel/) · [product page](https://rajneesh-18.github.io/camreel/radio/)
+Demos: [lens](https://rajneesh-18.github.io/camreel/) · [product page](https://rajneesh-18.github.io/camreel/radio/) · [story](https://rajneesh-18.github.io/camreel/lighthouse/)
 
 ## Install
 
 ```sh
 npm install camreel three @react-three/fiber
 ```
+
+Or start from a working page: [open the starter in StackBlitz](https://stackblitz.com/github/rajneesh-18/camreel/tree/main/examples/starter).
 
 Requires React 19 and React Three Fiber 9. The package is ESM only.
 
@@ -107,6 +109,45 @@ A property left out of a shot is interpolated between the shots that do set it.
 
 A `<group>` that moves. Each pose takes `at`, any of `position`, `rotation` and `scale`, and the same `hold`, `curve` and `portrait` as a shot. Rotation is in radians and interpolated per axis, so full turns work.
 
+### `useReelValue(keys, apply)`
+
+Animates anything else: lights, materials, shader uniforms, page styles. Each key takes `at`, a `value` (a number or an array of numbers), and the same `hold`, `curve` and `portrait` as a shot. `apply` runs on every rendered frame.
+
+```tsx
+const glow = [{ at: '#day', value: 0 }, { at: '#night', value: 5 }]
+const sky = [
+  { at: '#day', value: new Color('#8fcbe8').toArray() },
+  { at: '#night', value: new Color('#0f1a33').toArray() },
+]
+
+function Lamp() {
+  const light = useRef<PointLight>(null)
+  const scene = useThree((state) => state.scene)
+  useReelValue(glow, (value) => { light.current!.intensity = value })
+  useReelValue(sky, (value) => { (scene.background as Color).fromArray(value) })
+  return <pointLight ref={light} />
+}
+```
+
+To scrub an animation exported from Blender, drive its mixer's time:
+
+```tsx
+const { scene, animations } = useGLTF('/model.glb')
+const mixer = useMemo(() => {
+  const mixer = new AnimationMixer(scene)
+  for (const clip of animations) {
+    const action = mixer.clipAction(clip)
+    action.setLoop(LoopOnce, 1)
+    action.clampWhenFinished = true
+    action.play()
+  }
+  return mixer
+}, [scene, animations])
+useReelValue([{ at: '#open', value: 0 }, { at: '#closed', value: animations[0].duration }], (time) => {
+  mixer.setTime(time)
+})
+```
+
 ### `at`
 
 | Value | Reached when |
@@ -129,6 +170,8 @@ How a key travels to the next one.
 ### `useReel()`
 
 Live scroll state: `progress` (0 to 1), `y`, `max` and `reduced`. Read it inside `useFrame`; it never causes a re-render.
+
+It also has `measure()`. Sections are measured again whenever the page changes size, so you only need this if sections are moved or replaced and the page stays the same height, for example after a route change.
 
 ### `useSectionProgress(target)`
 

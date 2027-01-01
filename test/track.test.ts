@@ -62,3 +62,37 @@ test('hold keeps the value still around its key, and never swallows the move', (
   expect(huge(500)).toBeLessThan(5)
   expect(huge(2000)).toBe(9)
 })
+
+test('random tracks hit their keys, stay in range and never jump', () => {
+  // Small seeded generator, so a failure can be reproduced.
+  let seed = 7
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  for (let run = 0; run < 2000; run++) {
+    let y = 0
+    const keys = Array.from({ length: 2 + Math.floor(random() * 6) }, () => ({
+      y: (y += 5 + random() * 1000),
+      value: [random() * 20 - 10],
+      curve: (['smooth', 'linear', 'settle'] as const)[Math.floor(random() * 3)]!,
+      hold: random() < 0.5 ? random() * 800 : 0,
+    }))
+    const sample = compileTrack(keys)!
+    const out = [0]
+    const read = (y: number) => { sample(y, out); return out[0]! }
+    for (const [i, key] of keys.entries()) {
+      expect(read(key.y)).toBeCloseTo(key.value[0]!, 6)
+      const next = keys[i + 1]
+      if (!next) break
+      const low = Math.min(key.value[0]!, next.value[0]!) - 1e-9
+      const high = Math.max(key.value[0]!, next.value[0]!) + 1e-9
+      const step = (next.y - key.y) / 200
+      let last = read(key.y)
+      for (let s = 1; s <= 200; s++) {
+        const value = read(key.y + step * s)
+        if (!(value >= low && value <= high)) throw new Error(`run ${run}: ${value} outside ${low}..${high}`)
+        // A fifth of the gap is always left for the move, so 200 steps are at least 40 within it.
+        if (Math.abs(value - last) > (high - low) * 0.13 + 1e-6) throw new Error(`run ${run}: jumped by ${value - last}`)
+        last = value
+      }
+    }
+  }
+})

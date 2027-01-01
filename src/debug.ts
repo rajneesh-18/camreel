@@ -89,7 +89,7 @@ function createPanel(
 
   let shots: readonly Shot[] | null = null
   let version = -1
-  let rows: { shot: Shot; y: number | null; button: HTMLButtonElement }[] = []
+  let rows: { shot: Shot; y: number | null; button: HTMLButtonElement; hidden: boolean }[] = []
   let active: (typeof rows)[number] | null = null
   let controls: OrbitControls | null = null
   let saved: { zoom: number; quaternion: typeof camera.quaternion } | null = null
@@ -112,7 +112,16 @@ function createPanel(
         setFree(false)
         if (y !== null) scroll.scrollTo(y)
       }
-      return { shot, y, button }
+      return { shot, y, button, hidden: false }
+    })
+    // Sections near the top or bottom of the page can be reached at the same
+    // scroll offset. Only the later shot is ever seen.
+    rows.forEach((row, i) => {
+      const winner = rows.findLast((other, j) => j > i && row.y !== null && other.y === row.y)
+      if (winner) {
+        row.button.lastElementChild!.textContent = `hidden by ${anchorLabel(winner.shot.at)}`
+        row.hidden = true
+      }
     })
     list.replaceChildren(...rows.map(({ button }) => {
       const item = document.createElement('li')
@@ -186,7 +195,7 @@ function createPanel(
       if (shots !== scroll.shots || version !== scroll.version) buildRows()
       active = null
       for (const row of rows) {
-        if (row.y === null) continue
+        if (row.y === null || row.hidden) continue
         if (!active || Math.abs(row.y - scroll.y) < Math.abs(active.y! - scroll.y)) active = row
       }
       for (const row of rows) row.button.setAttribute('aria-current', String(row === active))

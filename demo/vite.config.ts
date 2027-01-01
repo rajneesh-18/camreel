@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      input: ['index.html', 'radio/index.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))),
+      input: ['index.html', 'radio/index.html', 'lighthouse/index.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))),
     },
   },
   resolve: { alias: [

@@ -41,6 +41,8 @@ export class ScrollState {
   /** True while the debug panel, not the shots, controls the camera. */
   freeCamera = false
   private scrollHeight = 0
+  /** Measured elements, kept until the next layout change. */
+  private measured = new Map<Target, { top: number; height: number }>()
   private warned = new Set<string>()
 
   /** Smoothed page progress, 0 to 1. */
@@ -61,6 +63,10 @@ export class ScrollState {
     this.targetY = clamp(this.offset, 0, this.max)
   }
 
+  /**
+   * Finds and measures every section again. Happens by itself when the page's
+   * size changes; call it if sections move or are replaced without that.
+   */
   measure(): void {
     const element = this.container ?? document.documentElement
     this.scrollHeight = element.scrollHeight
@@ -70,8 +76,13 @@ export class ScrollState {
     const visible = this.container ? this.viewport : window.innerHeight
     this.max = Math.max(0, this.scrollHeight - visible)
     this.version++
+    this.measured.clear()
     this.targetY = clamp(this.offset, 0, this.max)
+    this.onMeasure()
   }
+
+  /** Set by Reel to request a frame. */
+  onMeasure = () => {}
 
   scrollTo(top: number): void {
     ;(this.container ?? window).scrollTo({ top })
@@ -90,6 +101,8 @@ export class ScrollState {
 
   /** Scroll offsets of an element's edges, or null if it isn't on the page. */
   bounds(target: Target): { top: number; height: number } | null {
+    const known = this.measured.get(target)
+    if (known) return known
     const element =
       typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current
     if (!element) {
@@ -104,7 +117,9 @@ export class ScrollState {
     const origin = this.container
       ? this.container.getBoundingClientRect().top + this.container.clientTop
       : 0
-    return { top: rect.top - origin + this.offset, height: rect.height }
+    const bounds = { top: rect.top - origin + this.offset, height: rect.height }
+    this.measured.set(target, bounds)
+    return bounds
   }
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */
