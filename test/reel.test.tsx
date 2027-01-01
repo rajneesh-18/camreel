@@ -315,3 +315,33 @@ test('the panel marks a shot that another one covers', async () => {
   const rows = [...document.querySelector('[data-camreel-debug]')!.shadowRoot!.querySelectorAll('li button')]
   expect(rows.map((row) => row.textContent)).toEqual(['0%hidden by #a', '#a0px', '100%2000px'])
 })
+
+test('unmounting leaves no listeners or elements behind', async () => {
+  const live = new Map<string, number>()
+  const count = (type: string, by: number) => live.set(type, (live.get(type) ?? 0) + by)
+  const add = window.addEventListener.bind(window)
+  const remove = window.removeEventListener.bind(window)
+  vi.spyOn(window, 'addEventListener').mockImplementation(((type: string, ...rest: [never]) => { count(type, 1); add(type, ...rest) }) as never)
+  vi.spyOn(window, 'removeEventListener').mockImplementation(((type: string, ...rest: [never]) => { count(type, -1); remove(type, ...rest) }) as never)
+  const before = document.body.children.length
+  for (let i = 0; i < 20; i++) {
+    const { renderer } = await mount({ children: <ReelDebug /> })
+    expect(live.get('scroll')).toBe(1)
+    await renderer.unmount()
+  }
+  expect([live.get('scroll'), live.get('resize'), live.get('keydown')]).toEqual([0, 0, 0])
+  expect(document.body.children.length).toBe(before)
+})
+
+test('smoothing takes the same time at 30 and 120 frames a second', async () => {
+  const after = async (fps: number) => {
+    scrollY = 0
+    const { renderer, frame, camera } = await mount({ smooth: 0.3 })
+    scrollTo(1000)
+    for (let i = 0; i < fps / 5; i++) await frame(1 / fps)
+    const { x } = camera.position
+    await renderer.unmount()
+    return x
+  }
+  expect(await after(30)).toBeCloseTo(await after(120), 5)
+})

@@ -2,6 +2,8 @@
 
 Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), keyed to the real HTML sections of your page.
 
+[![A lighthouse from dawn to night, then a radio seen from every side, both moved by scrolling](https://raw.githubusercontent.com/rajneesh-18/camreel/main/docs/preview.webp)](https://rajneesh-18.github.io/camreel/lighthouse/)
+
 - **Shots belong to sections.** `at: '#features'` means "be here when `#features` is centred on screen". Edit the copy or resize the window and the shots move with it.
 - **Native scrolling.** No scroll container and no fake page height. Your text stays ordinary HTML.
 - **Made for phones too.** Give any shot different settings for tall screens, in the same list.
