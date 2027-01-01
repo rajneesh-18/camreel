@@ -34,6 +34,15 @@ async function settle(page: Page) {
   }).toPass({ timeout: 20_000 })
 }
 
+/** Checks that two screenshots match, and keeps both when they don't. */
+async function expectSame(actual: Buffer, expected: Buffer) {
+  if (!actual.equals(expected)) {
+    await test.info().attach('expected', { body: expected, contentType: 'image/png' })
+    await test.info().attach('actual', { body: actual, contentType: 'image/png' })
+  }
+  expect(actual.equals(expected)).toBe(true)
+}
+
 const centre = (page: Page, id: string) =>
   page.evaluate((id) => document.getElementById(id)!.scrollIntoView({ block: 'center' }), id)
 
@@ -90,7 +99,7 @@ test('the debug panel finds, frees and restores the camera', async ({ page, isMo
   await expect(source).toBeHidden()
   await settle(page)
   await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
-  expect((await page.screenshot()).equals(before)).toBe(true)
+  await expectSame(await page.screenshot(), before)
 })
 
 for (const path of ['/?debug', '/plain/?debug']) {
@@ -109,9 +118,9 @@ for (const path of ['/?debug', '/plain/?debug']) {
     await page.mouse.move(140, 170, { steps: 5 })
     await page.mouse.up()
     await panel.getByRole('slider').fill('60')
-    const kept = await panel.locator('pre').textContent()
-    expect(kept).toContain('fov: 60')
-    if (isMobile) expect(kept).toContain('portrait: {')
+    // The source is written on the next frame.
+    await expect(panel.locator('pre')).toContainText('fov: 60')
+    if (isMobile) await expect(panel.locator('pre')).toContainText('portrait: {')
     await panel.getByRole('button', { name: 'Keep' }).click()
     await expect(shots.nth(1)).toContainText('edited')
 
@@ -145,7 +154,7 @@ test('turning the screen switches to the other set of shots and back', async ({ 
   await expect(page.locator('[data-camreel-debug] pre')).toContainText('portrait: { position: [-9, -1.8, 12]')
   await page.keyboard.press('Escape')
   await page.setViewportSize(wide)
-  expect((await view()).equals(before)).toBe(true)
+  await expectSame(await view(), before)
   expect(errors).toEqual([])
 })
 
@@ -165,8 +174,8 @@ test('with reduced motion, the scene holds a shot and then cuts to the next', as
     return page.screenshot()
   }
   const start = await at(0)
-  expect((await at(0.3)).equals(start)).toBe(true)
+  await expectSame(await at(0.3), start)
   const end = await at(0.7)
   expect(end.equals(start)).toBe(false)
-  expect((await at(1)).equals(end)).toBe(true)
+  await expectSame(await at(1), end)
 })
