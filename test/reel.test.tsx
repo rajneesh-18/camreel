@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 // @vitest-environment jsdom
 import { act, useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
@@ -443,4 +444,31 @@ test('changing the lens of one shot leaves the others alone when none sets fov',
   scrollTo(1000)
   await frame()
   expect(camera.fov).toBe(fov)
+})
+
+test('measure works when taken out of useReel', async () => {
+  let measure!: () => void
+  const Probe = () => { ({ measure } = useReel()); return null }
+  await mount({ children: <Probe /> })
+  expect(() => measure()).not.toThrow()
+})
+
+test('unmounting removes every listener, also in strict mode', async () => {
+  const live = new Map<string, number>()
+  const count = (by: number) => (type: string) => { live.set(type, (live.get(type) ?? 0) + by) }
+  const { addEventListener, removeEventListener } = window
+  vi.spyOn(window, 'addEventListener').mockImplementation(function (this: Window, ...args: Parameters<typeof addEventListener>) {
+    count(1)(args[0]); addEventListener.apply(window, args)
+  } as typeof addEventListener)
+  vi.spyOn(window, 'removeEventListener').mockImplementation(function (this: Window, ...args: Parameters<typeof removeEventListener>) {
+    count(-1)(args[0]); removeEventListener.apply(window, args)
+  } as typeof removeEventListener)
+  const shots: Shot[] = [{ at: '#a', position: [0, 0, 10] }]
+  const renderer = await create(<StrictMode><Reel><ReelCamera shots={shots} /><ReelDebug /></Reel></StrictMode>)
+  await renderer.advanceFrames(1, 0.016)
+  for (const type of ['scroll', 'resize', 'keydown']) expect(live.get(type), type).toBe(1)
+  expect(document.querySelectorAll('[data-camreel-debug]')).toHaveLength(1)
+  await renderer.unmount()
+  for (const type of ['scroll', 'resize', 'keydown']) expect(live.get(type), type).toBe(0)
+  expect(document.querySelector('[data-camreel-debug]')).toBeNull()
 })

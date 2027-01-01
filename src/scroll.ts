@@ -68,8 +68,9 @@ export class ScrollState {
   /**
    * Finds and measures every section again. Happens by itself when the page's
    * size changes; call it if sections move or are replaced without that.
+   * An arrow function, so it works as `const { measure } = useReel()`.
    */
-  measure(): void {
+  measure = (): void => {
     const element = this.container ?? document.documentElement
     this.scrollHeight = element.scrollHeight
     // On phones innerHeight changes as the address bar hides, but clientHeight
