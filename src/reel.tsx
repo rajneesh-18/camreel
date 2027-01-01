@@ -99,7 +99,10 @@ export interface ReelCameraProps {
 }
 
 /** Moves the canvas's default camera through a list of shots. */
-export function ReelCamera({ shots, path = 'straight' }: ReelCameraProps) {
+export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps) {
+  // Shots edited in the debug panel, for as long as the list they came from stays.
+  const [edit, setEdit] = useState<{ given: readonly Shot[]; shots: readonly Shot[] } | null>(null)
+  const shots = edit?.given === given ? edit.shots : given
   const camera = useThree((state) => state.camera)
   const scroll = useScrollState()
 
@@ -109,11 +112,13 @@ export function ReelCamera({ shots, path = 'straight' }: ReelCameraProps) {
   useLayoutEffect(() => {
     scroll.portrait = portrait
     scroll.shots = shots
+    scroll.editShots = (shots) => setEdit({ given, shots })
     return () => {
       scroll.shots = []
+      scroll.editShots = null
       scroll.lookAt = null
     }
-  }, [scroll, shots, portrait])
+  }, [scroll, given, shots, portrait])
 
   const shifts = usesShift(shots)
   useLayoutEffect(() => {

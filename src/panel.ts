@@ -1,6 +1,6 @@
 import { Vector3, type OrthographicCamera, type PerspectiveCamera } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { anchorLabel, shotSource } from './format.js'
+import { anchorLabel, editShot, shotSource, shotsSource } from './format.js'
 import type { ScrollState } from './scroll.js'
 import type { Shot } from './types.js'
 
@@ -14,10 +14,13 @@ const css = `
   * { box-sizing: border-box; }
   .drag { position: fixed; inset: 0; z-index: 2147483646; cursor: grab; touch-action: none; }
   .drag:active { cursor: grabbing; }
-  .panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; width: 264px; max-width: calc(100vw - 24px);
+  .panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; width: 280px; max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px); overflow: auto; padding: 12px; border: 1px solid #454b48; border-radius: 6px;
     background: #191d1b; color: #eef0ea; font: 13px/1.4 system-ui, sans-serif; }
   .title { display: flex; justify-content: space-between; margin-bottom: 8px; color: #a9b0ab; font-variant-numeric: tabular-nums; }
+  .panel.left { right: auto; left: 12px; }
+  .side { padding: 0 4px; border: 0; background: none; color: #a9b0ab; }
+  .side:hover { color: #eef0ea; }
   ol { margin: 0 0 10px; padding: 0; list-style: none; }
   button { font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
   button:focus-visible { outline: 2px solid #f0a040; outline-offset: 1px; }
@@ -26,8 +29,11 @@ const css = `
   li button[aria-current=true] { background: #f0a040; color: #191d1b; }
   li button:disabled { color: #ff9d8a; cursor: default; }
   .actions { display: flex; gap: 6px; }
-  .actions button { flex: 1; padding: 6px 8px; border: 1px solid #59615d; background: #262c29; }
+  .actions button { flex: 1 auto; padding: 6px; white-space: nowrap; border: 1px solid #59615d; background: #262c29; }
   .actions button:hover { background: #353c38; }
+  .lens { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .lens input { flex: 1; min-width: 0; accent-color: #f0a040; }
+  .lens output { width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
   pre { margin: 10px 0 0; padding: 8px; border-radius: 4px; background: #0e100f; font: 12px/1.5 ui-monospace, monospace;
     white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   [hidden] { display: none !important; }
@@ -45,9 +51,17 @@ export function createPanel(
   root.innerHTML = `<style>${css}</style>
     <div class="drag" hidden></div>
     <section class="panel" aria-label="camreel debug">
-      <div class="title"><span>camreel</span><span class="progress"></span></div>
+      <div class="title"><span>camreel <span class="progress"></span></span><button class="side" type="button">Switch side</button></div>
       <ol></ol>
-      <div class="actions"><button class="move" type="button" aria-pressed="false">Move camera</button><button class="copy" type="button">Copy shot</button></div>
+      <div class="actions idle">
+        <button class="move" type="button">Move camera</button>
+        <button class="copy" type="button">Copy shot</button>
+        <button class="copy-all" type="button">Copy all</button>
+      </div>
+      <div class="free" hidden>
+        <label class="lens">Lens <input type="range" min="10" max="100" step="1" /><output></output></label>
+        <div class="actions"><button class="keep" type="button">Keep</button><button class="cancel" type="button">Cancel</button></div>
+      </div>
       <pre hidden></pre>
     </section>`
   document.body.append(host)
@@ -58,6 +72,14 @@ export function createPanel(
   const progress = find('.progress')
   const move = find<HTMLButtonElement>('.move')
   const copy = find<HTMLButtonElement>('.copy')
+  const keep = find<HTMLButtonElement>('.keep')
+  const copyAll = find<HTMLButtonElement>('.copy-all')
+  const idle = find('.idle')
+  const free = find('.free')
+  const lens = find<HTMLInputElement>('.lens input')
+  const lensValue = find<HTMLOutputElement>('.lens output')
+  const perspective = 'fov' in camera ? camera : null
+  find('.lens').hidden = !perspective
   const source = find('pre')
 
   let shots: readonly Shot[] | null = null
@@ -65,20 +87,24 @@ export function createPanel(
   let rows: { shot: Shot; y: number | null; button: HTMLButtonElement; hidden: boolean }[] = []
   let active: (typeof rows)[number] | null = null
   let controls: OrbitControls | null = null
-  let saved: { zoom: number; quaternion: typeof camera.quaternion } | null = null
-  let copyTimer: ReturnType<typeof setTimeout> | undefined
+  let saved: { zoom: number; fov: number; quaternion: typeof camera.quaternion } | null = null
+  // Places in the list that were changed here and aren't in the code yet.
+  let edited = new Set<number>()
+  let editedShots: readonly Shot[] | null = null
+  const timers = new Set<ReturnType<typeof setTimeout>>()
 
   function buildRows() {
     shots = scroll.shots
+    if (shots !== editedShots) edited = new Set()
     version = scroll.version
-    rows = shots.map((shot) => {
+    rows = shots.map((shot, i) => {
       const y = scroll.resolve(shot.at)
       const button = document.createElement('button')
       button.type = 'button'
       const name = document.createElement('span')
       name.textContent = anchorLabel(shot.at)
       const place = document.createElement('span')
-      place.textContent = y === null ? 'not found' : `${Math.round(y)}px`
+      place.textContent = y === null ? 'not found' : `${edited.has(i) ? 'edited, ' : ''}${Math.round(y)}px`
       button.append(name, place)
       button.disabled = y === null
       button.onclick = () => {
@@ -111,14 +137,18 @@ export function createPanel(
     return camera.getWorldDirection(new Vector3()).multiplyScalar(distance).add(camera.position)
   }
 
-  function currentSource(): string {
-    return active ? shotSource(active.shot, camera.position.toArray(), target().toArray(), scroll.portrait) : ''
+  /** The nearest shot, with the camera's position if it's being moved. */
+  function currentShot(): Shot {
+    const { shot } = active!
+    if (!controls) return shot
+    const fov = perspective && perspective.fov !== saved!.fov ? Math.round(perspective.fov) : undefined
+    return editShot(shot, { position: camera.position.toArray(), lookAt: target().toArray(), fov }, scroll.portrait)
   }
 
-  function setFree(free: boolean) {
-    if (free === !!controls) return
-    if (free) {
-      saved = { zoom: camera.zoom, quaternion: camera.quaternion.clone() }
+  function setFree(on: boolean) {
+    if (on === !!controls) return
+    if (on) {
+      saved = { zoom: camera.zoom, fov: perspective?.fov ?? 0, quaternion: camera.quaternion.clone() }
       const start = target()
       scroll.freeCamera = true
       drag.hidden = false
@@ -126,6 +156,7 @@ export function createPanel(
       controls.target.copy(start)
       controls.addEventListener('change', invalidate)
       controls.update()
+      lens.value = lensValue.value = String(Math.round(saved.fov))
     } else {
       controls!.dispose()
       controls = null
@@ -134,29 +165,65 @@ export function createPanel(
       // Shots rewrite whatever they set; restore the rest.
       camera.quaternion.copy(saved!.quaternion)
       camera.zoom = saved!.zoom
+      if (perspective) perspective.fov = saved!.fov
       camera.updateProjectionMatrix()
     }
-    move.textContent = free ? 'Back to scroll' : 'Move camera'
-    move.setAttribute('aria-pressed', String(free))
-    source.hidden = !free
+    // Hiding the focused button would drop focus to the page.
+    const focused = root.activeElement !== null
+    idle.hidden = on
+    free.hidden = source.hidden = !on
+    if (focused) (on ? keep : move).focus()
     invalidate()
   }
 
-  move.onclick = () => setFree(!controls)
-  copy.onclick = async () => {
-    const text = currentSource()
-    source.textContent = text
+  function keepShot() {
+    if (!active || !scroll.editShots) return
+    const index = rows.indexOf(active)
+    const shot = currentShot()
+    setFree(false)
+    edited.add(index)
+    // If no shot sets a lens, the first one that does would change them all.
+    const usesFov = scroll.shots.some((old) => old.fov !== undefined || old.portrait?.fov !== undefined)
+    const newFov = !usesFov && (shot.fov ?? shot.portrait?.fov) !== undefined
+    editedShots = scroll.shots.map((old, i) => (i === index ? shot : newFov ? { ...old, fov: saved!.fov } : old))
+    scroll.editShots(editedShots)
+    // Show the shot as it will be seen, not from wherever the page was.
+    scroll.scrollTo(rows[index]!.y!)
+  }
+
+  async function copyText(button: HTMLButtonElement, text: string) {
+    const name = button.textContent
     let label = 'Copied'
     try {
       await navigator.clipboard.writeText(text)
+      source.hidden = true
     } catch {
       // Clipboard access needs HTTPS or localhost.
-      label = 'Copy it below'
+      label = 'Copy below'
+      source.textContent = text
       source.hidden = false
     }
-    copy.textContent = label
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => { copy.textContent = 'Copy shot' }, 1500)
+    button.textContent = label
+    button.disabled = true
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      button.textContent = name
+      button.disabled = false
+    }, 1500)
+    timers.add(timer)
+  }
+
+  move.onclick = () => setFree(true)
+  keep.onclick = keepShot
+  find('.side').onclick = () => find('.panel').classList.toggle('left')
+  find('.cancel').onclick = () => setFree(false)
+  copy.onclick = () => { if (active) void copyText(copy, shotSource(currentShot())) }
+  copyAll.onclick = () => void copyText(copyAll, shotsSource(scroll.shots))
+  lens.oninput = () => {
+    lensValue.value = lens.value
+    perspective!.fov = Number(lens.value)
+    perspective!.updateProjectionMatrix()
+    invalidate()
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') setFree(false)
@@ -173,12 +240,12 @@ export function createPanel(
       }
       for (const row of rows) row.button.setAttribute('aria-current', String(row === active))
       progress.textContent = `${Math.round(scroll.progress * 100)}%`
-      copy.disabled = !active
-      if (controls) source.textContent = currentSource()
+      move.disabled = !active
+      if (controls && active) source.textContent = shotSource(currentShot())
     },
     dispose() {
       setFree(false)
-      clearTimeout(copyTimer)
+      for (const timer of timers) clearTimeout(timer)
       window.removeEventListener('keydown', onKey)
       host.remove()
     },

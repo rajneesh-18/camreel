@@ -119,11 +119,19 @@ test('switches to portrait settings when the canvas changes shape', () => {
 test('the debug panel works without React and goes away with the reel', () => {
   const reel = createReel({ canvas, smooth: 0 })
   expect(() => debugReel(reel)).toThrow('reel.camera')
-  reel.camera(new PerspectiveCamera(), shots)
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, shots)
   debugReel(reel)
   reel.update(0)
   const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
   expect([...root.querySelectorAll('li')].map((row) => row.textContent)).toEqual(['#a0px', '#b1000px', '#c2000px'])
+  root.querySelector<HTMLButtonElement>('.move')!.click()
+  camera.position.set(1, 2, 3)
+  reel.update(0)
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  root.querySelector<HTMLButtonElement>('.keep')!.click()
+  reel.update(0)
+  expect(camera.position.toArray()).toEqual([1, 2, 3])
   reel.dispose()
   expect(document.querySelector('[data-camreel-debug]')).toBeNull()
 })
@@ -144,4 +152,24 @@ test('the plain version never reaches React', async () => {
   expect([...outside]).toEqual(['three'])
   visit('three-debug.ts')
   expect([...outside].sort()).toEqual(['three', 'three/addons/controls/OrbitControls.js'])
+})
+
+test('dispose takes the shift off the camera', () => {
+  const reel = createReel({ canvas: document.createElement('canvas'), smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, [{ at: 0, position: [0, 0, 5], shift: [0.2, 0] }])
+  reel.update(0)
+  expect(camera.view?.enabled).toBe(true)
+  reel.dispose()
+  expect(camera.view?.enabled).toBe(false)
+})
+
+test('follows a page moved just before the frame, as smooth-scroll libraries do', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, [{ at: '#a', position: [0, 0, 0], curve: 'linear' }, { at: '#b', position: [1000, 0, 0] }])
+  scrollY = 400 // no scroll event yet
+  reel.update(0.016)
+  expect(camera.position.x).toBeCloseTo(400)
+  reel.dispose()
 })

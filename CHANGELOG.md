@@ -4,6 +4,7 @@
 
 Added
 
+- The debug panel is now an editor: keep a moved shot and scroll through the result, change the lens, and copy every shot at once.
 - `camreel/three`: everything for plain Three.js, without React. React and React Three Fiber are now optional peer dependencies.
 - `camreel/three/debug`: the debug panel for plain Three.js.
 - `at.target` accepts an element as well as a selector or ref.
@@ -11,6 +12,8 @@ Added
 Fixed
 
 - Sections that slide or scale into place are measured where they end up, not where they start.
+- With a smooth-scroll library such as Lenis, the scene no longer trails the page by a frame.
+- `const { measure } = useReel()` works; calling it that way used to throw.
 
 ## 0.2.0
 

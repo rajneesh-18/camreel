@@ -36,6 +36,8 @@ export class ScrollState {
   version = 0
   /** The mounted ReelCamera's shots, for the debug panel. */
   shots: readonly Shot[] = []
+  /** Replaces the camera's shots until the page reloads or the code changes them. */
+  editShots: ((shots: readonly Shot[]) => void) | null = null
   /** Where the camera was last pointed, if its shots say. */
   lookAt: readonly number[] | null = null
   /** True while the debug panel, not the shots, controls the camera. */
@@ -66,8 +68,9 @@ export class ScrollState {
   /**
    * Finds and measures every section again. Happens by itself when the page's
    * size changes; call it if sections move or are replaced without that.
+   * An arrow function, so it works as `const { measure } = useReel()`.
    */
-  measure(): void {
+  measure = (): void => {
     const element = this.container ?? document.documentElement
     this.scrollHeight = element.scrollHeight
     // On phones innerHeight changes as the address bar hides, but clientHeight
@@ -90,6 +93,9 @@ export class ScrollState {
 
   /** Moves `y` toward the page offset. Returns true while still moving. */
   step(delta: number, smooth: number): boolean {
+    // Smooth-scroll libraries move the page just before a frame, and the scroll
+    // event for that only arrives with the next one.
+    this.targetY = clamp(this.offset, 0, this.max)
     const gap = this.targetY - this.y
     if (this.reduced || smooth <= 0 || Math.abs(gap) < SETTLED_PX) {
       this.y = this.targetY
@@ -115,10 +121,21 @@ export class ScrollState {
       }
       return null
     }
-    const origin = this.container ? layoutTop(this.container) + this.container.clientTop : 0
-    const bounds = { top: layoutTop(element) - origin, height: element.offsetHeight }
+    const bounds = this.locate(element)
     this.measured.set(target, bounds)
     return bounds
+  }
+
+  private locate(element: HTMLElement): { top: number; height: number } {
+    const { container } = this
+    // SVG elements have no layout offsets, only a place on screen.
+    if (!('offsetTop' in element)) {
+      const { top, height } = (element as Element).getBoundingClientRect()
+      const origin = container ? container.getBoundingClientRect().top + container.clientTop : 0
+      return { top: top - origin + this.offset, height }
+    }
+    const origin = container ? layoutTop(container) + container.clientTop : 0
+    return { top: layoutTop(element) - origin, height: element.offsetHeight }
   }
 
   /** 0 as an element's top enters at the bottom, 1 as its bottom leaves at the top. */
