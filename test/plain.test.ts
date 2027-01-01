@@ -163,3 +163,13 @@ test('dispose takes the shift off the camera', () => {
   reel.dispose()
   expect(camera.view?.enabled).toBe(false)
 })
+
+test('follows a page moved just before the frame, as smooth-scroll libraries do', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, [{ at: '#a', position: [0, 0, 0], curve: 'linear' }, { at: '#b', position: [1000, 0, 0] }])
+  scrollY = 400 // no scroll event yet
+  reel.update(0.016)
+  expect(camera.position.x).toBeCloseTo(400)
+  reel.dispose()
+})

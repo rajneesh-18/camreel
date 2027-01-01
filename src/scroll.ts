@@ -93,6 +93,9 @@ export class ScrollState {
 
   /** Moves `y` toward the page offset. Returns true while still moving. */
   step(delta: number, smooth: number): boolean {
+    // Smooth-scroll libraries move the page just before a frame, and the scroll
+    // event for that only arrives with the next one.
+    this.targetY = clamp(this.offset, 0, this.max)
     const gap = this.targetY - this.y
     if (this.reduced || smooth <= 0 || Math.abs(gap) < SETTLED_PX) {
       this.y = this.targetY

@@ -12,6 +12,7 @@ Added
 Fixed
 
 - Sections that slide or scale into place are measured where they end up, not where they start.
+- With a smooth-scroll library such as Lenis, the scene no longer trails the page by a frame.
 - `const { measure } = useReel()` works; calling it that way used to throw.
 
 ## 0.2.0
