@@ -169,7 +169,8 @@ test('with reduced motion, the scene holds a shot and then cuts to the next', as
   }, id)
   const [from, to] = [await centreOf('apart'), await centreOf('iris')]
   const at = async (part: number) => {
-    await page.evaluate((y) => scrollTo(0, y), from + (to - from) * part)
+    // Whole pixels: at a fraction, Firefox can draw the fixed canvas a pixel lower.
+    await page.evaluate((y) => scrollTo(0, y), Math.round(from + (to - from) * part))
     await settle(page)
     return page.screenshot()
   }
