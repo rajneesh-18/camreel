@@ -8,6 +8,10 @@ Added
 - `camreel/three/debug`: the debug panel for plain Three.js.
 - `at.target` accepts an element as well as a selector or ref.
 
+Fixed
+
+- Sections that slide or scale into place are measured where they end up, not where they start.
+
 ## 0.2.0
 
 Added

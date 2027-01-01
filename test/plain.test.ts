@@ -18,7 +18,7 @@ beforeEach(() => {
   canvasSize = { width: 1200, height: 800 }
   document.body.innerHTML = '<section id="a"></section><section id="b"></section><section id="c"></section>'
   document.querySelectorAll('section').forEach((section, i) => {
-    section.getBoundingClientRect = () => ({ top: i * 1000 - scrollY, height: 1000 }) as DOMRect
+    Object.defineProperties(section, { offsetTop: { value: i * 1000 }, offsetHeight: { value: 1000 } })
   })
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
   vi.stubGlobal('innerHeight', 1000)

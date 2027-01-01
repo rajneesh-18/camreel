@@ -115,11 +115,8 @@ export class ScrollState {
       }
       return null
     }
-    const rect = element.getBoundingClientRect()
-    const origin = this.container
-      ? this.container.getBoundingClientRect().top + this.container.clientTop
-      : 0
-    const bounds = { top: rect.top - origin + this.offset, height: rect.height }
+    const origin = this.container ? layoutTop(this.container) + this.container.clientTop : 0
+    const bounds = { top: layoutTop(element) - origin, height: element.offsetHeight }
     this.measured.set(target, bounds)
     return bounds
   }
@@ -141,6 +138,26 @@ export class ScrollState {
     const factor = align === 'start' ? 0 : align === 'end' ? 1 : 0.5
     return clamp(bounds.top + (bounds.height - this.viewport) * factor + offset, 0, this.max)
   }
+}
+
+/**
+ * Distance from the top of the page's content, ignoring scrolling. Unlike
+ * getBoundingClientRect it also ignores transforms, so a section that is still
+ * sliding into place is measured where it will end up.
+ */
+function layoutTop(element: HTMLElement): number {
+  let top = element.offsetTop
+  let parent = element.offsetParent as HTMLElement | null
+  while (parent && parent !== document.body) {
+    top += parent.offsetTop + parent.clientTop
+    parent = parent.offsetParent as HTMLElement | null
+  }
+  // Offsets inside an unpositioned body already count from the top of the page,
+  // and body.offsetTop is always 0, even when it has a margin.
+  if (parent && getComputedStyle(parent).position !== 'static') {
+    top += parent.getBoundingClientRect().top + window.scrollY
+  }
+  return top
 }
 
 export function clamp(value: number, min: number, max: number): number {
