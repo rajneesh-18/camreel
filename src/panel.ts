@@ -182,7 +182,10 @@ export function createPanel(
     const shot = currentShot()
     setFree(false)
     edited.add(index)
-    editedShots = scroll.shots.map((old, i) => (i === index ? shot : old))
+    // If no shot sets a lens, the first one that does would change them all.
+    const usesFov = scroll.shots.some((old) => old.fov !== undefined || old.portrait?.fov !== undefined)
+    const newFov = !usesFov && (shot.fov ?? shot.portrait?.fov) !== undefined
+    editedShots = scroll.shots.map((old, i) => (i === index ? shot : newFov ? { ...old, fov: saved!.fov } : old))
     scroll.editShots(editedShots)
     // Show the shot as it will be seen, not from wherever the page was.
     scroll.scrollTo(rows[index]!.y!)

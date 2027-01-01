@@ -153,3 +153,13 @@ test('the plain version never reaches React', async () => {
   visit('three-debug.ts')
   expect([...outside].sort()).toEqual(['three', 'three/addons/controls/OrbitControls.js'])
 })
+
+test('dispose takes the shift off the camera', () => {
+  const reel = createReel({ canvas: document.createElement('canvas'), smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, [{ at: 0, position: [0, 0, 5], shift: [0.2, 0] }])
+  reel.update(0)
+  expect(camera.view?.enabled).toBe(true)
+  reel.dispose()
+  expect(camera.view?.enabled).toBe(false)
+})

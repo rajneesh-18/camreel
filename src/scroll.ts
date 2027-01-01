@@ -117,10 +117,21 @@ export class ScrollState {
       }
       return null
     }
-    const origin = this.container ? layoutTop(this.container) + this.container.clientTop : 0
-    const bounds = { top: layoutTop(element) - origin, height: element.offsetHeight }
+    const bounds = this.locate(element)
     this.measured.set(target, bounds)
     return bounds
+  }
+
+  private locate(element: HTMLElement): { top: number; height: number } {
+    const { container } = this
+    // SVG elements have no layout offsets, only a place on screen.
+    if (!('offsetTop' in element)) {
+      const { top, height } = (element as Element).getBoundingClientRect()
+      const origin = container ? container.getBoundingClientRect().top + container.clientTop : 0
+      return { top: top - origin + this.offset, height }
+    }
+    const origin = container ? layoutTop(container) + container.clientTop : 0
+    return { top: layoutTop(element) - origin, height: element.offsetHeight }
   }
 
   /** 0 as an element's top enters at the bottom, 1 as its bottom leaves at the top. */

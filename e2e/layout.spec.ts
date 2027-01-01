@@ -68,3 +68,24 @@ for (const position of ['static', 'relative']) {
     await expect(rows(page).nth(1).getByRole('button')).toHaveAttribute('aria-current', 'true')
   })
 }
+
+for (const inside of [false, true]) {
+  test(`measures an svg section ${inside ? 'inside a container' : 'on the page'}`, async ({ page }) => {
+    const body = sections.replace('<section id="b"></section>', '<svg id="b"></svg>')
+    await open(
+      page,
+      `svg { display: block; width: 100%; height: 1500px }
+      #box { margin-top: 90px; border: 5px solid; ${inside ? 'height: 400px; overflow: auto' : 'border: 0; margin: 0'} }`,
+      `<div id="box">${body}</div>`,
+      inside ? "container: document.querySelector('#box')" : '',
+    )
+    const expected = ['#a (start)0px', '#b (start)1500px', '#c (start)3000px']
+    await expect(rows(page)).toHaveText(expected)
+    await page.evaluate((inside) => {
+      if (inside) document.querySelector('#box')!.scrollTop = 1700
+      else scrollTo(0, 1700)
+      dispatchEvent(new Event('resize'))
+    }, inside)
+    await expect(rows(page)).toHaveText(expected)
+  })
+}

@@ -82,7 +82,7 @@ export function createReel(options: ReelOptions): Reel {
   const scroll = new ScrollState()
   const inner: Internals = { scroll, camera: null, onUpdate: new Set(), onDispose: new Set() }
   const size: Size = { width: 0, height: 0 }
-  const movers = new Set<{ rebuild(): void; move(): void }>()
+  const movers = new Set<{ rebuild(): void; move(): void; remove: Remove }>()
   let frame = 0
   let last = 0
   let disposed = false
@@ -121,14 +121,15 @@ export function createReel(options: ReelOptions): Reel {
   }
 
   function add(rebuild: () => () => void, removed?: () => void) {
-    const mover = { rebuild: () => { mover.move = rebuild() }, move: () => {} }
+    const mover = {
+      rebuild: () => { mover.move = rebuild() },
+      move: () => {},
+      remove: () => { if (movers.delete(mover)) removed?.() },
+    }
     mover.rebuild()
     movers.add(mover)
     invalidate()
-    const remove: Remove = () => {
-      if (movers.delete(mover)) removed?.()
-    }
-    return { mover, remove }
+    return mover
   }
 
   readSize()
@@ -148,7 +149,7 @@ export function createReel(options: ReelOptions): Reel {
       inner.camera = camera
       scroll.shots = shots
       scroll.editShots = edit
-      const { mover, remove } = add(
+      const mover = add(
         () => {
           const sample = createShotTracks(shots, scroll.portrait, path)
           return () => applyShot(camera, scroll, size, sample(scroll))
@@ -161,7 +162,7 @@ export function createReel(options: ReelOptions): Reel {
           scroll.lookAt = null
         },
       )
-      return remove
+      return mover.remove
     },
     object(object, poses) {
       return add(() => {
@@ -189,7 +190,7 @@ export function createReel(options: ReelOptions): Reel {
       stopListening()
       stopWatching()
       for (const callback of inner.onDispose) callback()
-      movers.clear()
+      for (const mover of movers) mover.remove()
     },
   }
   internals.set(reel, inner)

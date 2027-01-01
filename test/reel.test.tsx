@@ -421,3 +421,26 @@ test('the whole list copies as valid source', () => {
   ]
   expect(new Function(`return ${shotsSource(shots)}`)()).toEqual(shots)
 })
+
+test('changing the lens of one shot leaves the others alone when none sets fov', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(((options: ScrollToOptions) => scrollTo(options.top!)) as typeof window.scrollTo)
+  const shots: Shot[] = [{ at: '#a', position: [0, 0, 10], lookAt: [0, 0, 0] }, { at: '#b', position: [10, 0, 0], lookAt: [0, 0, 0] }]
+  let camera!: PerspectiveCamera
+  const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+  const renderer = await create(<Reel smooth={0}><ReelCamera shots={shots} /><Probe /><ReelDebug /></Reel>)
+  const frame = () => renderer.advanceFrames(1, 0.016)
+  await frame()
+  const fov = camera.fov
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  root.querySelector<HTMLButtonElement>('.move')!.click()
+  const lens = root.querySelector<HTMLInputElement>('.lens input')!
+  lens.value = '20'
+  lens.dispatchEvent(new Event('input'))
+  await frame()
+  await act(async () => root.querySelector<HTMLButtonElement>('.keep')!.click())
+  await frame()
+  expect(camera.fov).toBe(20)
+  scrollTo(1000)
+  await frame()
+  expect(camera.fov).toBe(fov)
+})
