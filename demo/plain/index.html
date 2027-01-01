@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plain Three.js demo: camreel</title>
+    <meta name="description" content="A record player that plays as you scroll. Three.js and camreel, no React." />
+    <meta property="og:title" content="Plain Three.js demo: camreel" />
+    <meta property="og:description" content="A record player that plays as you scroll. Three.js and camreel, no React." />
+    <meta property="og:url" content="https://rajneesh-18.github.io/camreel/plain/" />
+    <meta property="og:image" content="https://rajneesh-18.github.io/camreel/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='5.5' fill='none' stroke='%23232020' stroke-width='3'/></svg>" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <main>
+      <section id="lift"><div>
+        <h1>Side A</h1>
+        <p>A record player that plays as you scroll. No React here, just Three.js and one script.</p>
+      </div></section>
+      <section id="needle" class="right"><div>
+        <h2>Drop the needle</h2>
+        <p>The arm swings over and settles on the first groove.</p>
+      </div></section>
+      <section id="spin"><div>
+        <h2>Keep it turning</h2>
+        <p>Scroll is the motor. Go faster, slower, or backwards.</p>
+      </div></section>
+      <section id="out" class="right"><div>
+        <h2>Run-out groove</h2>
+        <p>The arm has crossed the record. <a href="https://github.com/rajneesh-18/camreel/blob/main/demo/plain/main.js">Read the source</a> or <a href="../">see the React demo</a>.</p>
+      </div></section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -13,7 +13,7 @@ export default defineConfig({
   reporter: ci ? [['list'], ['github']] : 'list',
   use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure' },
   webServer: {
-    command: 'npx vite build demo && npx vite preview demo --port 5199 --strictPort',
+    command: 'npm run build && npx vite build demo && npx vite preview demo --port 5199 --strictPort',
     url: 'http://localhost:5199',
   },
   projects: [

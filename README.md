@@ -1,6 +1,6 @@
 # camreel
 
-Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), keyed to the real HTML sections of your page.
+Scroll-driven camera moves for [Three.js](https://threejs.org) and [React Three Fiber](https://r3f.docs.pmnd.rs), keyed to the real HTML sections of your page.
 
 [![A lighthouse from dawn to night, then a radio seen from every side, both moved by scrolling](https://raw.githubusercontent.com/rajneesh-18/camreel/main/docs/preview.webp)](https://rajneesh-18.github.io/camreel/lighthouse/)
 
@@ -8,20 +8,28 @@ Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), ke
 - **Native scrolling.** No scroll container and no fake page height. Your text stays ordinary HTML.
 - **Made for phones too.** Give any shot different settings for tall screens, in the same list.
 - **No overshoot.** The camera flows through each shot without swinging past the positions you gave it.
-- **Idle when still.** Works with `frameloop="demand"`.
+- **Idle when still.** Nothing renders unless something moves.
 - **Respects reduced motion.** Those visitors get cuts between shots instead of moves.
 
-Demos: [lens](https://rajneesh-18.github.io/camreel/) · [product page](https://rajneesh-18.github.io/camreel/radio/) · [story](https://rajneesh-18.github.io/camreel/lighthouse/)
+Demos: [lens](https://rajneesh-18.github.io/camreel/) · [product page](https://rajneesh-18.github.io/camreel/radio/) · [story](https://rajneesh-18.github.io/camreel/lighthouse/) · [without React](https://rajneesh-18.github.io/camreel/plain/)
 
 ## Install
+
+With React Three Fiber:
 
 ```sh
 npm install camreel three @react-three/fiber
 ```
 
+With Three.js alone, see [Without React](#without-react):
+
+```sh
+npm install camreel three
+```
+
 Or start from a working page: [open the starter in StackBlitz](https://stackblitz.com/github/rajneesh-18/camreel/tree/main/examples/starter).
 
-Requires React 19 and React Three Fiber 9. The package is ESM only.
+The React version requires React 19 and React Three Fiber 9. The package is ESM only.
 
 ## Use
 
@@ -154,7 +162,7 @@ useReelValue([{ at: '#closed', value: 0 }, { at: '#open', value: animations[0].d
 | --- | --- |
 | `'#features'` | the first element matching the CSS selector is centred in the viewport |
 | `0.5` | the page is scrolled halfway |
-| `{ target, align, offset }` | `target` (a selector or ref) meets the viewport at `align` (`'start'`, `'center'` or `'end'`), plus `offset` pixels |
+| `{ target, align, offset }` | `target` (a selector, an element or a ref) meets the viewport at `align` (`'start'`, `'center'` or `'end'`), plus `offset` pixels |
 
 ### `curve`
 
@@ -183,6 +191,46 @@ useFrame(() => { material.current.opacity = progress() })
 ```
 
 Camera and group moves are applied before your own `useFrame` callbacks, so you can layer motion on top.
+
+## Without React
+
+`camreel/three` has the same shots, poses and values for a plain Three.js scene.
+
+```js
+import { createReel } from 'camreel/three'
+
+const reel = createReel({
+  canvas: renderer.domElement,
+  render: () => renderer.render(scene, camera),
+})
+
+reel.camera(camera, [
+  { at: '#hero', position: [0, 1, 8], lookAt: [0, 0, 0] },
+  { at: '#features', position: [6, 2, 4], lookAt: [0, 0, 0] },
+], { path: 'orbit' })
+
+reel.object(model, [
+  { at: '#hero', rotation: [0, 0, 0] },
+  { at: '#features', rotation: [0, Math.PI, 0] },
+])
+
+reel.value([{ at: '#hero', value: 0 }, { at: '#features', value: 5 }], (value) => {
+  light.intensity = value
+})
+```
+
+| | |
+| --- | --- |
+| `createReel(options)` | `canvas` is required. `smooth` and `reducedMotion` work as on `<Reel>`, and `container` is an element. |
+| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. |
+| `reel.invalidate()` | Draws again, for example after a model loads or you resize the renderer. |
+| `reel.update(delta)` | Leave out `render` and call this from your own loop instead, before you render. `delta` is in seconds. |
+| `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()` | The same as in React. |
+| `reel.dispose()` | Removes every listener and stops the loop. |
+
+Resizing the renderer and setting `camera.aspect` stay up to you. For the debug panel, call `debugReel(reel)` from `camreel/three/debug` after `reel.camera`.
+
+No build step? Copy [this single HTML file](https://github.com/rajneesh-18/camreel/blob/main/examples/no-build/index.html).
 
 ## Finding camera positions
 

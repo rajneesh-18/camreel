@@ -1,7 +1,7 @@
-import type { RefObject } from 'react'
-import type { Shot } from './reel.js'
+import type { Shot } from './types.js'
 
-export type Target = string | RefObject<HTMLElement | null>
+/** An element: a CSS selector, the element itself, or a React ref to it. */
+export type Target = string | HTMLElement | { readonly current: HTMLElement | null }
 
 /**
  * Where on the page a key sits:
@@ -104,7 +104,9 @@ export class ScrollState {
     const known = this.measured.get(target)
     if (known) return known
     const element =
-      typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current
+      typeof target === 'string' ? document.querySelector<HTMLElement>(target)
+      : 'current' in target ? target.current
+      : target
     if (!element) {
       const name = typeof target === 'string' ? `"${target}"` : 'a ref'
       if (!this.warned.has(name)) {
@@ -113,13 +115,17 @@ export class ScrollState {
       }
       return null
     }
-    const rect = element.getBoundingClientRect()
-    const origin = this.container
-      ? this.container.getBoundingClientRect().top + this.container.clientTop
-      : 0
-    const bounds = { top: rect.top - origin + this.offset, height: rect.height }
+    const origin = this.container ? layoutTop(this.container) + this.container.clientTop : 0
+    const bounds = { top: layoutTop(element) - origin, height: element.offsetHeight }
     this.measured.set(target, bounds)
     return bounds
+  }
+
+  /** 0 as an element's top enters at the bottom, 1 as its bottom leaves at the top. */
+  sectionProgress(target: Target): number {
+    const bounds = this.bounds(target)
+    if (!bounds) return 0
+    return clamp((this.y + this.viewport - bounds.top) / (bounds.height + this.viewport), 0, 1)
   }
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */
@@ -132,6 +138,28 @@ export class ScrollState {
     const factor = align === 'start' ? 0 : align === 'end' ? 1 : 0.5
     return clamp(bounds.top + (bounds.height - this.viewport) * factor + offset, 0, this.max)
   }
+}
+
+/**
+ * Distance from the top of the page's content, ignoring scrolling. Unlike
+ * getBoundingClientRect it also ignores transforms, so a section that is still
+ * sliding into place is measured where it will end up.
+ */
+function layoutTop(element: HTMLElement): number {
+  let top = element.offsetTop
+  let parent = element.offsetParent as HTMLElement | null
+  while (parent && parent !== document.body) {
+    top += parent.offsetTop + parent.clientTop
+    parent = parent.offsetParent as HTMLElement | null
+  }
+  // Offsets inside an unpositioned body already count from the top of the page,
+  // and body.offsetTop is always 0, even when it has a margin.
+  // Browsers disagree on whether a border on the body counts, so with one the
+  // result can be off by its width.
+  if (parent && getComputedStyle(parent).position !== 'static') {
+    top += parent.getBoundingClientRect().top + window.scrollY
+  }
+  return top
 }
 
 export function clamp(value: number, min: number, max: number): number {

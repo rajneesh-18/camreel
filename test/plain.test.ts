@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { Object3D, PerspectiveCamera } from 'three'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createReel, type Shot } from '../src/three.js'
+import { debugReel } from '../src/three-debug.js'
+
+let scrollY = 0
+let frames: FrameRequestCallback[] = []
+let resized: (() => void)[] = []
+let canvas: HTMLCanvasElement
+let canvasSize = { width: 1200, height: 800 }
+
+// Three stacked 1000px sections in a 1000px viewport.
+beforeEach(() => {
+  scrollY = 0
+  frames = []
+  resized = []
+  canvasSize = { width: 1200, height: 800 }
+  document.body.innerHTML = '<section id="a"></section><section id="b"></section><section id="c"></section>'
+  document.querySelectorAll('section').forEach((section, i) => {
+    Object.defineProperties(section, { offsetTop: { value: i * 1000 }, offsetHeight: { value: 1000 } })
+  })
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
+  vi.stubGlobal('innerHeight', 1000)
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(1000)
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000)
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback))
+  vi.stubGlobal('cancelAnimationFrame', () => { frames = [] })
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resized.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  canvas = document.createElement('canvas')
+  Object.defineProperties(canvas, {
+    clientWidth: { get: () => canvasSize.width },
+    clientHeight: { get: () => canvasSize.height },
+  })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const scrollTo = (y: number) => {
+  scrollY = y
+  window.dispatchEvent(new Event('scroll'))
+}
+const shots: Shot[] = [
+  { at: '#a', position: [0, 0, 10], lookAt: [0, 0, 0], fov: 50, portrait: { position: [0, 0, 20] } },
+  { at: '#b', position: [10, 0, 0] },
+  { at: '#c', position: [0, 0, -10], fov: 30 },
+]
+
+test('moves a camera, objects and values from your own loop', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  const box = new Object3D()
+  let light = -1
+  reel.camera(camera, shots)
+  reel.object(box, [{ at: 0, scale: 1, curve: 'linear' }, { at: 1, scale: 3 }])
+  const stop = reel.value([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 10 }], (value) => { light = value })
+  scrollTo(1000)
+  expect(reel.update(0.016)).toBe(false)
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+  expect(camera.fov).toBeCloseTo(40)
+  expect(box.scale.x).toBeCloseTo(2)
+  expect(light).toBeCloseTo(5)
+  expect(reel.progress).toBeCloseTo(0.5)
+  expect(reel.sectionProgress(document.querySelector<HTMLElement>('#b')!)).toBeCloseTo(0.5)
+  stop()
+  scrollTo(2000)
+  reel.update(0.016)
+  expect(light).toBeCloseTo(5)
+  expect(frames).toHaveLength(0) // no render function, so no loop of its own
+  reel.dispose()
+})
+
+test('with render, draws only while something moves', () => {
+  let now = 0
+  const render = vi.fn()
+  const reel = createReel({ canvas, render, smooth: 0.1 })
+  reel.camera(new PerspectiveCamera(), shots)
+  const run = () => {
+    let count = 0
+    while (frames.length && count < 500) {
+      expect(frames).toHaveLength(1) // never two loops at once
+      frames.shift()!(now += 16)
+      count++
+    }
+    return count
+  }
+  expect(run()).toBe(1)
+  scrollTo(1000)
+  const moving = run()
+  expect(moving).toBeGreaterThan(10)
+  expect(moving).toBeLessThan(200)
+  expect(render).toHaveBeenCalledTimes(1 + moving)
+  scrollTo(0)
+  reel.dispose()
+  reel.invalidate()
+  scrollTo(500)
+  expect(frames).toHaveLength(0)
+})
+
+test('switches to portrait settings when the canvas changes shape', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, shots)
+  reel.update(0)
+  expect(camera.position.z).toBe(10)
+  canvasSize = { width: 400, height: 800 }
+  for (const callback of resized) callback()
+  reel.update(0)
+  expect(camera.position.z).toBe(20)
+  reel.dispose()
+})
+
+test('the debug panel works without React and goes away with the reel', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  expect(() => debugReel(reel)).toThrow('reel.camera')
+  reel.camera(new PerspectiveCamera(), shots)
+  debugReel(reel)
+  reel.update(0)
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  expect([...root.querySelectorAll('li')].map((row) => row.textContent)).toEqual(['#a0px', '#b1000px', '#c2000px'])
+  reel.dispose()
+  expect(document.querySelector('[data-camreel-debug]')).toBeNull()
+})
+
+test('the plain version never reaches React', async () => {
+  const { readFileSync } = await import('node:fs')
+  const seen = new Set<string>()
+  const outside = new Set<string>()
+  const visit = (file: string) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    for (const [, from] of readFileSync(`src/${file}`, 'utf8').matchAll(/from '([^']+)'/g)) {
+      if (from!.startsWith('./')) visit(from!.slice(2).replace('.js', '.ts'))
+      else outside.add(from!)
+    }
+  }
+  visit('three.ts')
+  expect([...outside]).toEqual(['three'])
+  visit('three-debug.ts')
+  expect([...outside].sort()).toEqual(['three', 'three/addons/controls/OrbitControls.js'])
+})

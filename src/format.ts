@@ -1,10 +1,10 @@
-import type { Shot } from './reel.js'
+import type { Shot } from './types.js'
 import type { Anchor } from './scroll.js'
 
 export function anchorLabel(at: Anchor): string {
   if (typeof at === 'number') return `${Math.round(at * 100)}%`
   if (typeof at === 'string') return at
-  const target = typeof at.target === 'string' ? at.target : 'ref'
+  const target = typeof at.target === 'string' ? at.target : 'current' in at.target ? 'ref' : 'element'
   return at.align && at.align !== 'center' ? `${target} (${at.align})` : target
 }
 
@@ -41,7 +41,7 @@ function settings(shot: Omit<Shot, 'at'>): string[] {
 function anchorSource(at: Anchor): string {
   if (typeof at === 'number') return String(at)
   if (typeof at === 'string') return quote(at)
-  const parts = [`target: ${typeof at.target === 'string' ? quote(at.target) : 'ref /* your ref */'}`]
+  const parts = [`target: ${typeof at.target === 'string' ? quote(at.target) : 'current' in at.target ? 'ref /* your ref */' : 'element /* your element */'}`]
   if (at.align) parts.push(`align: ${quote(at.align)}`)
   if (at.offset) parts.push(`offset: ${at.offset}`)
   return `{ ${parts.join(', ')} }`

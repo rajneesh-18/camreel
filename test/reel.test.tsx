@@ -36,7 +36,10 @@ afterEach(() => {
 function layout(height: number) {
   const sections = [...document.querySelectorAll('section')]
   sections.forEach((section, i) => {
-    section.getBoundingClientRect = () => ({ top: i * height - scrollY, height }) as DOMRect
+    Object.defineProperties(section, {
+      offsetTop: { configurable: true, value: i * height },
+      offsetHeight: { configurable: true, value: height },
+    })
   })
   Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: sections.length * height })
 }
@@ -226,8 +229,8 @@ test('follows a scroll container', async () => {
   box.append(section)
   document.body.append(box)
   Object.defineProperties(box, { clientHeight: { value: 400 }, scrollHeight: { value: 1400 } })
-  box.getBoundingClientRect = () => ({ top: 50, height: 400 }) as DOMRect
-  section.getBoundingClientRect = () => ({ top: 50 + 700 - box.scrollTop, height: 200 }) as DOMRect
+  Object.defineProperties(box, { offsetTop: { value: 50 } })
+  Object.defineProperties(section, { offsetTop: { value: 50 + 700 }, offsetHeight: { value: 200 } })
   const shots: Shot[] = [
     { at: 0, position: [0, 0, 0], curve: 'linear' },
     { at: { target: { current: section } }, position: [6, 0, 0] }, // centred at 700 + 100 - 200 = 600
@@ -300,8 +303,8 @@ test('useReelValue drives numbers, colours and animation clips', async () => {
 
 test('each section is measured once per layout, however many tracks use it', async () => {
   const section = document.querySelector('#b')!
-  const measure = vi.fn(section.getBoundingClientRect)
-  section.getBoundingClientRect = measure
+  const measure = vi.fn(() => 1000)
+  Object.defineProperty(section, 'offsetTop', { get: measure })
   const poses = [{ at: '#a', scale: 1 }, { at: '#b', scale: 2 }]
   const { frame } = await mount({ children: Array.from({ length: 50 }, (_, i) => <ReelGroup key={i} poses={poses} />) })
   await frame()

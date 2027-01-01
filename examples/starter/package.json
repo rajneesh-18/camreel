@@ -5,7 +5,7 @@
   "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
-    "camreel": "^0.2.0",
+    "camreel": "^0.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

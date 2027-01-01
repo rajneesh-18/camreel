@@ -1,4 +1,4 @@
-import type { Shot, Vec3 } from './reel.js'
+import type { Shot, Vec3 } from './types.js'
 
 export type OrbitShot = Shot & { orbit?: Vec3 }
 
