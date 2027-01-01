@@ -1,7 +1,8 @@
 :root { color-scheme: dark; --ink: #eef0ea; --soft: #a5aca6; --amber: #f0a040; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #101513; color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
-.stage { position: fixed; inset: 0; }
+/* lvh: the canvas keeps its size when a phone's address bar hides. */
+.stage { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; }
 main { position: relative; pointer-events: none; }
 section { min-height: 130vh; display: flex; align-items: center; padding: 0 clamp(1.25rem, 7vw, 7rem); }
 section > div { max-width: 27rem; pointer-events: auto; }
@@ -10,6 +11,10 @@ h1, h2 { margin: 0 0 1rem; font-weight: 600; line-height: 1.05; letter-spacing: 
 h1 { font-size: clamp(2.75rem, 6vw, 4.75rem); }
 h2 { font-size: clamp(2rem, 4vw, 3rem); }
 p { margin: 0 0 1.25rem; color: var(--soft); }
+.links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 1.5rem; }
+a { color: var(--ink); text-underline-offset: 0.25em; }
+a:hover { color: var(--amber); }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 code { font: 0.875rem/1.6 ui-monospace, monospace; color: var(--amber); }
 pre { margin: 0; }
 @media (max-width: 700px) {

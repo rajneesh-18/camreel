@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.2.0
+
+Added
+
+- `<ReelDebug />` from `camreel/debug`: lists shots, lets you drag the camera, and copies the result as a shot.
+- `portrait`: different settings for tall screens, on shots and poses.
+- `useReelValue`: animate lights, materials, colours, animation clips or anything else.
+- `useReel().measure()`: measure sections again after a change camreel can't see.
+- `hold`: stay at a shot or pose while the page scrolls.
+- `shift`: slide the picture across the screen to make room for text.
+- `path="orbit"` on `<ReelCamera>`: travel around the look-at point instead of in a straight line.
+- `container` on `<Reel>`: follow a scrolling element instead of the page.
+
+Fixed
+
+- Shots no longer move when a phone's address bar hides or shows.
+- Shots stay with their sections when content loads inside a `<body>` with a fixed height.
+
+## 0.1.0
+
+First release.

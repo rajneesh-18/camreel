@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import type { Shot } from './reel.js'
 
 export type Target = string | RefObject<HTMLElement | null>
 
@@ -18,6 +19,8 @@ const SETTLED_PX = 0.1
 const MAX_DELTA = 0.05
 
 export class ScrollState {
+  /** The scrolling element, or null for the page itself. */
+  container: HTMLElement | null = null
   /** Smoothed scroll offset in pixels. */
   y = 0
   /** The page's actual scroll offset in pixels. */
@@ -27,8 +30,19 @@ export class ScrollState {
   viewport = 0
   /** True when the visitor asked for reduced motion and the reel honours it. */
   reduced = false
+  /** True when the canvas is taller than it is wide. */
+  portrait = false
   /** Increases whenever layout changes, so cached offsets can be recomputed. */
   version = 0
+  /** The mounted ReelCamera's shots, for the debug panel. */
+  shots: readonly Shot[] = []
+  /** Where the camera was last pointed, if its shots say. */
+  lookAt: readonly number[] | null = null
+  /** True while the debug panel, not the shots, controls the camera. */
+  freeCamera = false
+  private scrollHeight = 0
+  /** Measured elements, kept until the next layout change. */
+  private measured = new Map<Target, { top: number; height: number }>()
   private warned = new Set<string>()
 
   /** Smoothed page progress, 0 to 1. */
@@ -36,16 +50,42 @@ export class ScrollState {
     return this.max > 0 ? this.y / this.max : 0
   }
 
-  read(): void {
-    // iOS rubber-banding reports offsets outside the page.
-    this.targetY = clamp(window.scrollY, 0, this.max)
+  private get offset(): number {
+    return this.container ? this.container.scrollTop : window.scrollY
   }
 
+  read(): void {
+    // Content can grow without resizing anything we observe, for example
+    // inside a body with a fixed height.
+    const { scrollHeight } = this.container ?? document.documentElement
+    if (scrollHeight !== this.scrollHeight) return this.measure()
+    // iOS rubber-banding reports offsets outside the page.
+    this.targetY = clamp(this.offset, 0, this.max)
+  }
+
+  /**
+   * Finds and measures every section again. Happens by itself when the page's
+   * size changes; call it if sections move or are replaced without that.
+   */
   measure(): void {
-    this.viewport = window.innerHeight
-    this.max = Math.max(0, document.documentElement.scrollHeight - this.viewport)
+    const element = this.container ?? document.documentElement
+    this.scrollHeight = element.scrollHeight
+    // On phones innerHeight changes as the address bar hides, but clientHeight
+    // doesn't, so shots stay put. How far the page can scroll does change.
+    this.viewport = element.clientHeight
+    const visible = this.container ? this.viewport : window.innerHeight
+    this.max = Math.max(0, this.scrollHeight - visible)
     this.version++
-    this.read()
+    this.measured.clear()
+    this.targetY = clamp(this.offset, 0, this.max)
+    this.onMeasure()
+  }
+
+  /** Set by Reel to request a frame. */
+  onMeasure = () => {}
+
+  scrollTo(top: number): void {
+    ;(this.container ?? window).scrollTo({ top })
   }
 
   /** Moves `y` toward the page offset. Returns true while still moving. */
@@ -59,8 +99,10 @@ export class ScrollState {
     return true
   }
 
-  /** Page offsets of an element's edges, or null if it isn't on the page. */
+  /** Scroll offsets of an element's edges, or null if it isn't on the page. */
   bounds(target: Target): { top: number; height: number } | null {
+    const known = this.measured.get(target)
+    if (known) return known
     const element =
       typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current
     if (!element) {
@@ -72,7 +114,12 @@ export class ScrollState {
       return null
     }
     const rect = element.getBoundingClientRect()
-    return { top: rect.top + window.scrollY, height: rect.height }
+    const origin = this.container
+      ? this.container.getBoundingClientRect().top + this.container.clientTop
+      : 0
+    const bounds = { top: rect.top - origin + this.offset, height: rect.height }
+    this.measured.set(target, bounds)
+    return bounds
   }
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */
