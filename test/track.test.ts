@@ -46,3 +46,19 @@ test('sorts keys, and the later of two keys at one offset wins', () => {
   expect(at([[100, 10, 'linear'], [0, 0, 'linear']], 50)).toBeCloseTo(5)
   expect(at([[0, 1], [0, 2]], 0)).toBe(2)
 })
+
+test('hold keeps the value still around its key, and never swallows the move', () => {
+  const held = (hold: number) => {
+    const sample = compileTrack([{ y: 0, value: [0] }, { y: 1000, value: [5], hold }, { y: 2000, value: [9] }])!
+    return (y: number) => { const out: number[] = []; sample(y, out); return out[0]! }
+  }
+  const value = held(400)
+  expect([800, 900, 1000, 1200].map(value)).toEqual([5, 5, 5, 5])
+  expect(value(799)).toBeLessThan(5)
+  expect(value(1201)).toBeGreaterThan(5)
+  const huge = held(99999)
+  expect(huge(0)).toBe(0)
+  expect(huge(500)).toBeGreaterThan(0)
+  expect(huge(500)).toBeLessThan(5)
+  expect(huge(2000)).toBe(9)
+})

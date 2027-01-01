@@ -19,6 +19,8 @@ const SETTLED_PX = 0.1
 const MAX_DELTA = 0.05
 
 export class ScrollState {
+  /** The scrolling element, or null for the page itself. */
+  container: HTMLElement | null = null
   /** Smoothed scroll offset in pixels. */
   y = 0
   /** The page's actual scroll offset in pixels. */
@@ -28,6 +30,8 @@ export class ScrollState {
   viewport = 0
   /** True when the visitor asked for reduced motion and the reel honours it. */
   reduced = false
+  /** True when the canvas is taller than it is wide. */
+  portrait = false
   /** Increases whenever layout changes, so cached offsets can be recomputed. */
   version = 0
   /** The mounted ReelCamera's shots, for the debug panel. */
@@ -36,6 +40,7 @@ export class ScrollState {
   lookAt: readonly number[] | null = null
   /** True while the debug panel, not the shots, controls the camera. */
   freeCamera = false
+  private scrollHeight = 0
   private warned = new Set<string>()
 
   /** Smoothed page progress, 0 to 1. */
@@ -43,16 +48,33 @@ export class ScrollState {
     return this.max > 0 ? this.y / this.max : 0
   }
 
+  private get offset(): number {
+    return this.container ? this.container.scrollTop : window.scrollY
+  }
+
   read(): void {
+    // Content can grow without resizing anything we observe, for example
+    // inside a body with a fixed height.
+    const { scrollHeight } = this.container ?? document.documentElement
+    if (scrollHeight !== this.scrollHeight) return this.measure()
     // iOS rubber-banding reports offsets outside the page.
-    this.targetY = clamp(window.scrollY, 0, this.max)
+    this.targetY = clamp(this.offset, 0, this.max)
   }
 
   measure(): void {
-    this.viewport = window.innerHeight
-    this.max = Math.max(0, document.documentElement.scrollHeight - this.viewport)
+    const element = this.container ?? document.documentElement
+    this.scrollHeight = element.scrollHeight
+    // On phones innerHeight changes as the address bar hides, but clientHeight
+    // doesn't, so shots stay put. How far the page can scroll does change.
+    this.viewport = element.clientHeight
+    const visible = this.container ? this.viewport : window.innerHeight
+    this.max = Math.max(0, this.scrollHeight - visible)
     this.version++
-    this.read()
+    this.targetY = clamp(this.offset, 0, this.max)
+  }
+
+  scrollTo(top: number): void {
+    ;(this.container ?? window).scrollTo({ top })
   }
 
   /** Moves `y` toward the page offset. Returns true while still moving. */
@@ -66,7 +88,7 @@ export class ScrollState {
     return true
   }
 
-  /** Page offsets of an element's edges, or null if it isn't on the page. */
+  /** Scroll offsets of an element's edges, or null if it isn't on the page. */
   bounds(target: Target): { top: number; height: number } | null {
     const element =
       typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current
@@ -79,7 +101,10 @@ export class ScrollState {
       return null
     }
     const rect = element.getBoundingClientRect()
-    return { top: rect.top + window.scrollY, height: rect.height }
+    const origin = this.container
+      ? this.container.getBoundingClientRect().top + this.container.clientTop
+      : 0
+    return { top: rect.top - origin + this.offset, height: rect.height }
   }
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */

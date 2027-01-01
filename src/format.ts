@@ -8,21 +8,34 @@ export function anchorLabel(at: Anchor): string {
   return at.align && at.align !== 'center' ? `${target} (${at.align})` : target
 }
 
-/** Source code for `shot` with a new camera position and look-at point. */
+/**
+ * Source code for `shot` with a new camera position and look-at point. On a
+ * portrait canvas they go into the shot's portrait overrides.
+ */
 export function shotSource(
   shot: Shot,
   position: readonly number[],
   lookAt: readonly number[],
+  portrait = false,
 ): string {
-  const lines = [
-    `at: ${anchorSource(shot.at)}`,
-    `position: ${vector(position)}`,
-    `lookAt: ${vector(lookAt)}`,
-  ]
-  if (shot.fov !== undefined) lines.push(`fov: ${shot.fov}`)
-  if (shot.zoom !== undefined) lines.push(`zoom: ${shot.zoom}`)
-  if (shot.curve) lines.push(`curve: ${quote(shot.curve)}`)
+  const moved = { position, lookAt }
+  const base = settings(portrait ? shot : { ...shot, ...moved } as Shot)
+  const overrides = portrait ? { ...shot.portrait, ...moved } as Shot : shot.portrait
+  const lines = [`at: ${anchorSource(shot.at)}`, ...base]
+  if (overrides) lines.push(`portrait: { ${settings(overrides).join(', ')} }`)
   return `{\n${lines.map((line) => `  ${line},\n`).join('')}}`
+}
+
+function settings(shot: Omit<Shot, 'at'>): string[] {
+  const lines: string[] = []
+  if (shot.position) lines.push(`position: ${vector(shot.position)}`)
+  if (shot.lookAt) lines.push(`lookAt: ${vector(shot.lookAt)}`)
+  if (shot.fov !== undefined) lines.push(`fov: ${shot.fov}`)
+  if (shot.shift) lines.push(`shift: ${vector(shot.shift)}`)
+  if (shot.zoom !== undefined) lines.push(`zoom: ${shot.zoom}`)
+  if (shot.hold !== undefined) lines.push(`hold: ${shot.hold}`)
+  if (shot.curve) lines.push(`curve: ${quote(shot.curve)}`)
+  return lines
 }
 
 function anchorSource(at: Anchor): string {

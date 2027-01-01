@@ -110,7 +110,7 @@ function createPanel(
       button.disabled = y === null
       button.onclick = () => {
         setFree(false)
-        if (y !== null) window.scrollTo({ top: y })
+        if (y !== null) scroll.scrollTo(y)
       }
       return { shot, y, button }
     })
@@ -130,7 +130,7 @@ function createPanel(
   }
 
   function currentSource(): string {
-    return active ? shotSource(active.shot, camera.position.toArray(), target().toArray()) : ''
+    return active ? shotSource(active.shot, camera.position.toArray(), target().toArray(), scroll.portrait) : ''
   }
 
   function setFree(free: boolean) {

@@ -12,5 +12,5 @@
     "noEmit": true,
     "paths": { "camreel": ["./src/index.ts"], "camreel/debug": ["./src/debug.ts"] }
   },
-  "include": ["src", "test", "demo"]
+  "include": ["src", "test", "demo", "e2e", "playwright.config.ts"]
 }

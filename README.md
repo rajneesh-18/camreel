@@ -4,11 +4,12 @@ Scroll-driven camera moves for [React Three Fiber](https://r3f.docs.pmnd.rs), ke
 
 - **Shots belong to sections.** `at: '#features'` means "be here when `#features` is centred on screen". Edit the copy or resize the window and the shots move with it.
 - **Native scrolling.** No scroll container and no fake page height. Your text stays ordinary HTML.
+- **Made for phones too.** Give any shot different settings for tall screens, in the same list.
 - **No overshoot.** The camera flows through each shot without swinging past the positions you gave it.
 - **Idle when still.** Works with `frameloop="demand"`.
 - **Respects reduced motion.** Those visitors get cuts between shots instead of moves.
 
-[Live demo](https://rajneesh-18.github.io/camreel/)
+Demos: [lens](https://rajneesh-18.github.io/camreel/) · [product page](https://rajneesh-18.github.io/camreel/radio/)
 
 ## Install
 
@@ -75,15 +76,36 @@ Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
 | Prop | Default | |
 | --- | --- | --- |
 | `smooth` | `0.15` | Seconds the scene takes to catch up with the page. Use `0` with a smooth-scroll library such as Lenis. |
+| `container` | the page | A ref to the scrolling element, when the page itself doesn't scroll. It must be mounted before `<Reel>`. |
 | `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
 
-### `<ReelCamera shots>`
+### `<ReelCamera shots path>`
 
-Moves the canvas's default camera. Each shot takes `at`, `curve`, and any of `position`, `lookAt`, `fov` and `zoom`. A property left out of a shot is interpolated between the shots that do set it.
+Moves the canvas's default camera. Each shot takes `at`, plus any of:
+
+| Property | |
+| --- | --- |
+| `position`, `lookAt` | where the camera is and what it points at |
+| `fov`, `zoom` | lens settings |
+| `shift` | slides the picture across the screen to make room for text, as a fraction of its width and height: `[0.2, 0]` is right by a fifth, `[0, 0.2]` is up by a fifth |
+| `hold` | screens of scrolling to stay at this shot: `0.5` keeps still for half a screen |
+| `curve` | how to travel to the next shot |
+| `portrait` | replaces any of the above when the canvas is taller than it is wide |
+
+A property left out of a shot is interpolated between the shots that do set it.
+
+```tsx
+{
+  at: '#features', position: [6, 2, 4], lookAt: [0, 0, 0], shift: [0.2, 0], hold: 0.5,
+  portrait: { position: [9, 3, 6], shift: [0, 0.2] },
+}
+```
+
+`path="orbit"` swings the camera around the look-at point instead of taking the straight line, so going from the front of a model to the back doesn't pass through it. List the shots in page order. A shot that sets `position` but not `lookAt` uses the previous shot's.
 
 ### `<ReelGroup poses>`
 
-A `<group>` that moves. Each pose takes `at`, `curve`, and any of `position`, `rotation` and `scale`. Rotation is in radians and interpolated per axis, so full turns work.
+A `<group>` that moves. Each pose takes `at`, any of `position`, `rotation` and `scale`, and the same `hold`, `curve` and `portrait` as a shot. Rotation is in radians and interpolated per axis, so full turns work.
 
 ### `at`
 
@@ -134,13 +156,17 @@ import { ReelDebug } from 'camreel/debug'
 
 1. Click a shot in the panel to scroll to it.
 2. Press **Move camera**. Drag to orbit, right-drag to pan, scroll to zoom.
-3. Press **Copy shot** and paste it over that shot in your code. Press Escape to go back to scrolling.
+3. Press **Copy shot** (in a tall window, this fills in `portrait`) and paste it over that shot in your code. Press Escape to go back to scrolling.
 
 `import.meta.env.DEV` is Vite's flag; use `process.env.NODE_ENV !== 'production'` elsewhere. [Try it in the demo](https://rajneesh-18.github.io/camreel/?debug).
 
+## Tips
+
+- On phones, give the fixed canvas wrapper `height: 100lvh` instead of `inset: 0`, so it doesn't resize when the address bar hides.
+- Nothing moving? Check that the sections exist and the page is taller than the screen. camreel warns in the console when it can't find a section.
+
 ## Limits
 
-- Tracks the window's scroll, not a scrolling element inside the page.
 - Don't anchor to `position: sticky` or `fixed` elements. Anchor to their parent instead.
 - Moves the camera, so don't combine it with `OrbitControls`.
 

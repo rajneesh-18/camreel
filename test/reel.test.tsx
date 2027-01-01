@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
-import type { PerspectiveCamera } from 'three'
+import { Vector3, type PerspectiveCamera } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReelDebug } from '../src/debug.js'
 import { shotSource } from '../src/format.js'
-import { Reel, ReelCamera, ReelGroup, useSectionProgress, type ReelProps } from '../src/index.js'
+import { Reel, ReelCamera, ReelGroup, useSectionProgress, type ReelProps, type Shot } from '../src/index.js'
 
 const VIEWPORT = 1000
 let scrollY = 0
@@ -19,6 +19,7 @@ beforeEach(() => {
   document.body.innerHTML = '<section id="a"></section><section id="b"></section><section id="c"></section>'
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
   vi.stubGlobal('innerHeight', VIEWPORT)
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(VIEWPORT)
   vi.stubGlobal('matchMedia', () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('ResizeObserver', class {
     constructor(callback: () => void) { onResize = callback }
@@ -166,4 +167,101 @@ test('copied shots are valid source and keep the shot\'s other settings', () => 
   expect(new Function(`return ${source}`)()).toEqual({
     at: { target: "[data-x='1']", align: 'start' }, position: [1.23, 0, 3], lookAt: [0, 0, 0], fov: 40, curve: 'settle',
   })
+})
+
+test('portrait overrides apply only on a tall canvas', async () => {
+  const shots: Shot[] = [{ at: 0, position: [1, 0, 0], fov: 40, portrait: { position: [9, 0, 0] } }]
+  const view = async (width: number, height: number) => {
+    let camera!: PerspectiveCamera
+    const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+    const renderer = await create(<Reel smooth={0}><ReelCamera shots={shots} /><Probe /></Reel>, { width, height })
+    await renderer.advanceFrames(1, 0.016)
+    return [camera.position.x, camera.fov]
+  }
+  expect(await view(1200, 800)).toEqual([1, 40])
+  expect(await view(400, 800)).toEqual([9, 40])
+})
+
+test('orbit goes around the look-at point and still hits every shot', async () => {
+  const shots: Shot[] = [
+    { at: '#a', position: [1, 0, 8], lookAt: [1, 0, 0] },
+    { at: '#b', position: [1.1, 0, -6] },
+    { at: '#c', position: [1, 5, 0], lookAt: [1, 0, 0] },
+  ]
+  let camera!: PerspectiveCamera
+  const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+  const renderer = await create(<Reel smooth={0}><ReelCamera path="orbit" shots={shots} /><Probe /></Reel>)
+  const at = async (y: number) => { scrollTo(y); await renderer.advanceFrames(1, 0.016); return camera.position.clone() }
+  const close = (p: Vector3, [x, y, z]: number[]) => expect(p.distanceTo(new Vector3(x, y, z))).toBeLessThan(1e-6)
+  close(await at(0), [1, 0, 8])
+  close(await at(1000), [1.1, 0, -6])
+  close(await at(2000), [1, 5, 0])
+  for (let y = 0; y <= 1000; y += 50) {
+    expect((await at(y)).distanceTo(new Vector3(1, 0, 0))).toBeGreaterThan(5.99)
+  }
+})
+
+test('a phone address bar hiding does not move the shots', async () => {
+  const { frame, camera } = await mount()
+  scrollTo(700)
+  await frame()
+  const before = camera.position.toArray()
+  vi.stubGlobal('innerHeight', VIEWPORT + 80)
+  window.dispatchEvent(new Event('resize'))
+  await frame()
+  expect(camera.position.toArray()).toEqual(before)
+})
+
+test('notices content that grows without a resize event', async () => {
+  const { frame, camera } = await mount()
+  layout(2000)
+  scrollTo(2500)
+  await frame()
+  expect(camera.position.toArray()).toEqual([10, 0, 0])
+})
+
+test('follows a scroll container', async () => {
+  const box = document.createElement('div')
+  const section = document.createElement('section')
+  box.append(section)
+  document.body.append(box)
+  Object.defineProperties(box, { clientHeight: { value: 400 }, scrollHeight: { value: 1400 } })
+  box.getBoundingClientRect = () => ({ top: 50, height: 400 }) as DOMRect
+  section.getBoundingClientRect = () => ({ top: 50 + 700 - box.scrollTop, height: 200 }) as DOMRect
+  const shots: Shot[] = [
+    { at: 0, position: [0, 0, 0], curve: 'linear' },
+    { at: { target: { current: section } }, position: [6, 0, 0] }, // centred at 700 + 100 - 200 = 600
+  ]
+  let camera!: PerspectiveCamera
+  const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+  const renderer = await create(
+    <Reel smooth={0} container={{ current: box }}><ReelCamera shots={shots} /><Probe /></Reel>,
+  )
+  box.scrollTop = 300
+  box.dispatchEvent(new Event('scroll'))
+  await renderer.advanceFrames(1, 0.016)
+  expect(camera.position.x).toBeCloseTo(3)
+})
+
+test('copying on a portrait canvas changes only the portrait overrides', () => {
+  const source = shotSource({ at: '#a', position: [1, 1, 1], hold: 0.5 }, [2, 2, 2], [0, 1, 0], true)
+  expect(new Function(`return ${source}`)()).toEqual({
+    at: '#a', position: [1, 1, 1], hold: 0.5, portrait: { position: [2, 2, 2], lookAt: [0, 1, 0] },
+  })
+})
+
+test('shift moves the picture on screen without moving the camera', async () => {
+  const shots: Shot[] = [{ at: 0, position: [0, 0, 5], lookAt: [0, 0, 0], shift: [0.2, 0.1] }]
+  let camera!: PerspectiveCamera
+  const Probe = () => { camera = useThree((state) => state.camera) as PerspectiveCamera; return null }
+  const renderer = await create(<Reel smooth={0}><ReelCamera shots={shots} /><Probe /></Reel>)
+  await renderer.advanceFrames(1, 0.016)
+  camera.updateMatrixWorld()
+  // Screen coordinates run from -1 to 1, so a fifth of the width is 0.4.
+  const centre = new Vector3(0, 0, 0).project(camera)
+  expect(centre.x).toBeCloseTo(0.4)
+  expect(centre.y).toBeCloseTo(0.2)
+  expect(camera.position.toArray()).toEqual([0, 0, 5])
+  await renderer.update(<Reel smooth={0}><Probe /></Reel>)
+  expect(camera.view?.enabled).toBeFalsy()
 })

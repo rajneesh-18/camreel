@@ -1,4 +1,4 @@
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas } from '@react-three/fiber'
 import { lazy, StrictMode, Suspense, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DoubleSide, Vector2 } from 'three'
@@ -8,25 +8,24 @@ import { Reel, ReelCamera, ReelGroup, type Pose, type Shot, type Vec3 } from 'ca
 const debug = new URLSearchParams(location.search).has('debug')
 const ReelDebug = lazy(() => import('camreel/debug').then((m) => ({ default: m.ReelDebug })))
 
-const wideShots: Shot[] = [
-  { at: '#intro', position: [-2.2, 1.4, 9], lookAt: [-1.7, 0, 0], fov: 40 },
-  { at: '#apart', position: [10, 3.7, 10.5], lookAt: [1.7, 0, -1.3], fov: 45 },
-  { at: '#iris', position: [-1.6, 0.6, 5.8], lookAt: [-1.2, 0, 0], fov: 38 },
-  { at: '#together', position: [-6.5, 1.8, 6], lookAt: [-1.3, 0, -1.4], fov: 40 },
+const shots: Shot[] = [
+  {
+    at: '#intro', position: [-2.2, 1.4, 9], lookAt: [-1.7, 0, 0], fov: 40,
+    portrait: { position: [-3, 2, 14.5], lookAt: [0, -2.4, 0] },
+  },
+  {
+    at: '#apart', position: [10, 3.7, 10.5], lookAt: [1.7, 0, -1.3], fov: 45, hold: 0.25,
+    portrait: { position: [9, 5, 19], lookAt: [-0.3, -3.6, 0] },
+  },
+  {
+    at: '#iris', position: [-1.6, 0.6, 5.8], lookAt: [-1.2, 0, 0], fov: 38, hold: 0.25,
+    portrait: { position: [-2, 1, 11], lookAt: [0, -1.9, 0] },
+  },
+  {
+    at: '#together', position: [-6.5, 1.8, 6], lookAt: [-1.3, 0, -1.4], fov: 40,
+    portrait: { position: [-8.5, 2.5, 12], lookAt: [0, -2.4, 0] },
+  },
 ]
-
-/** Portrait screens: further back, with the lens above the text. */
-const tallShots: Shot[] = [
-  { at: '#intro', position: [-3, 2, 14.5], lookAt: [0, -2.4, 0], fov: 40 },
-  { at: '#apart', position: [9, 5, 19], lookAt: [-0.3, -3.6, 0], fov: 45 },
-  { at: '#iris', position: [-2, 1, 11], lookAt: [0, -1.9, 0], fov: 38 },
-  { at: '#together', position: [-8.5, 2.5, 12], lookAt: [0, -2.4, 0], fov: 40 },
-]
-
-function Camera() {
-  const tall = useThree((state) => state.size.width <= 700)
-  return <ReelCamera shots={tall ? tallShots : wideShots} />
-}
 
 /** Slides a part along the lens axis when the lens is apart. */
 function apart(z: number, iris: Vec3 = [0, 0, z]): Pose[] {
@@ -134,7 +133,7 @@ function App() {
           <directionalLight position={[4, 6, 8]} intensity={4} />
           <directionalLight position={[-7, 2, -3]} intensity={5} color="#ffc27a" />
           <Reel>
-            <Camera />
+            <ReelCamera shots={shots} />
             <Lens />
             {debug && <Suspense fallback={null}><ReelDebug /></Suspense>}
           </Reel>
@@ -145,6 +144,7 @@ function App() {
           <h1>Scroll moves the camera</h1>
           <p>camreel ties React Three Fiber camera shots to the sections of an ordinary web page.</p>
           <code>npm install camreel</code>
+          <p className="links"><a href="./radio/">Product page demo</a> <a href="?debug">Debug panel</a> <a href="https://github.com/rajneesh-18/camreel">GitHub</a></p>
         </div></section>
         <section id="apart" className="right"><div>
           <h2>Shots belong to sections</h2>

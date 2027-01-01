@@ -13,6 +13,8 @@ export interface TrackKey {
   y: number
   value: readonly number[]
   curve?: Curve
+  /** Scroll distance, centred on `y`, over which the value stays put. */
+  hold?: number
 }
 
 /** Writes the value at scroll offset `y` into `out`. With `snap`, uses the nearest key. */
@@ -23,13 +25,14 @@ export type Sampler = (y: number, out: number[], snap?: boolean) => void
  * so a camera can't swing past the position it was given.
  */
 export function compileTrack(input: readonly TrackKey[]): Sampler | null {
-  const keys: TrackKey[] = []
+  const points: TrackKey[] = []
   for (const key of [...input].sort((a, b) => a.y - b.y)) {
     // Two anchors can clamp to the same offset; the later key wins.
-    if (keys.length && keys[keys.length - 1]!.y === key.y) keys.pop()
-    keys.push(key)
+    if (points.length && points[points.length - 1]!.y === key.y) points.pop()
+    points.push(key)
   }
-  if (!keys.length) return null
+  if (!points.length) return null
+  const keys = expandHolds(points)
 
   const tangents = keys.map((key, i) => key.value.map((_, c) => tangent(keys, i, c)))
   const copy = (key: TrackKey, out: number[]) => {
@@ -61,6 +64,20 @@ export function compileTrack(input: readonly TrackKey[]): Sampler | null {
       }
     }
   }
+}
+
+/** Turns each held key into two equal keys, which every curve keeps flat between. */
+function expandHolds(points: TrackKey[]): TrackKey[] {
+  return points.flatMap((key, i) => {
+    if (!key.hold || key.hold < 0) return [key]
+    // Leave at least a fifth of each gap for the move itself.
+    const before = i > 0 ? (key.y - points[i - 1]!.y) * 0.4 : Infinity
+    const after = i < points.length - 1 ? (points[i + 1]!.y - key.y) * 0.4 : Infinity
+    return [
+      { ...key, y: key.y - Math.min(key.hold / 2, before) },
+      { ...key, y: key.y + Math.min(key.hold / 2, after) },
+    ]
+  })
 }
 
 function tangent(keys: TrackKey[], i: number, c: number): number {
