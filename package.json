@@ -1,7 +1,7 @@
 {
   "name": "camreel",
-  "version": "0.2.0",
-  "description": "Scroll-driven camera moves for React Three Fiber, keyed to the real HTML sections of your page.",
+  "version": "0.3.0",
+  "description": "Scroll-driven camera moves for Three.js and React Three Fiber, keyed to the real HTML sections of your page.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -15,6 +15,14 @@
     "./debug": {
       "types": "./dist/debug.d.ts",
       "default": "./dist/debug.js"
+    },
+    "./three": {
+      "types": "./dist/three.d.ts",
+      "default": "./dist/three.js"
+    },
+    "./three/debug": {
+      "types": "./dist/three-debug.d.ts",
+      "default": "./dist/three-debug.js"
     },
     "./package.json": "./package.json"
   },
@@ -47,6 +55,14 @@
     "@react-three/fiber": ">=9.0.0 <10",
     "react": ">=19",
     "three": ">=0.156"
+  },
+  "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

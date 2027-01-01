@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+Added
+
+- `camreel/three`: everything for plain Three.js, without React. React and React Three Fiber are now optional peer dependencies.
+- `camreel/three/debug`: the debug panel for plain Three.js.
+- `at.target` accepts an element as well as a selector or ref.
+
 ## 0.2.0
 
 Added

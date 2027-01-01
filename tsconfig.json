@@ -10,7 +10,7 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "camreel": ["./src/index.ts"], "camreel/debug": ["./src/debug.ts"] }
+    "paths": { "camreel": ["./src/index.ts"], "camreel/debug": ["./src/debug.ts"], "camreel/three": ["./src/three.ts"], "camreel/three/debug": ["./src/three-debug.ts"] }
   },
   "include": ["src", "test", "demo", "e2e", "playwright.config.ts"]
 }

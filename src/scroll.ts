@@ -1,7 +1,7 @@
-import type { RefObject } from 'react'
-import type { Shot } from './reel.js'
+import type { Shot } from './types.js'
 
-export type Target = string | RefObject<HTMLElement | null>
+/** An element: a CSS selector, the element itself, or a React ref to it. */
+export type Target = string | HTMLElement | { readonly current: HTMLElement | null }
 
 /**
  * Where on the page a key sits:
@@ -104,7 +104,9 @@ export class ScrollState {
     const known = this.measured.get(target)
     if (known) return known
     const element =
-      typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current
+      typeof target === 'string' ? document.querySelector<HTMLElement>(target)
+      : 'current' in target ? target.current
+      : target
     if (!element) {
       const name = typeof target === 'string' ? `"${target}"` : 'a ref'
       if (!this.warned.has(name)) {
@@ -120,6 +122,13 @@ export class ScrollState {
     const bounds = { top: rect.top - origin + this.offset, height: rect.height }
     this.measured.set(target, bounds)
     return bounds
+  }
+
+  /** 0 as an element's top enters at the bottom, 1 as its bottom leaves at the top. */
+  sectionProgress(target: Target): number {
+    const bounds = this.bounds(target)
+    if (!bounds) return 0
+    return clamp((this.y + this.viewport - bounds.top) / (bounds.height + this.viewport), 0, 1)
   }
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */
