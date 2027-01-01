@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'e2e/results',
   fullyParallel: true,
-  workers: ci ? 2 : 3,
+  workers: 2,
   timeout: 60_000,
   reporter: ci ? [['list'], ['github']] : 'list',
   use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure' },
@@ -21,7 +21,8 @@ export default defineConfig({
     { name: 'android', use: { ...devices['Pixel 7'], ...chrome } },
     ...(ci
       ? [
-          { name: 'firefox', use: devices['Desktop Firefox'] },
+          // Headless Firefox has no WebGL on machines without a GPU, so CI gives it a virtual display.
+          { name: 'firefox', use: { ...devices['Desktop Firefox'], headless: false } },
           { name: 'webkit', use: devices['Desktop Safari'] },
           { name: 'iphone', use: devices['iPhone 15'] },
         ]

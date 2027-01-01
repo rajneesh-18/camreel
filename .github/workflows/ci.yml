@@ -23,16 +23,25 @@ jobs:
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chrome, engine: chromium }
+          - { project: android, engine: chromium }
+          - { project: firefox, engine: firefox }
+          - { project: webkit, engine: webkit }
+          - { project: iphone, engine: webkit }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: xvfb-run npm run test:browser -- --project ${{ matrix.project }}
       - if: failure()
         uses: actions/upload-artifact@v7
-        with: { name: browser-results, path: e2e/results }
+        with: { name: 'browser-${{ matrix.project }}', path: e2e/results }
   demo:
     if: github.ref == 'refs/heads/main'
     needs: [check, browsers]

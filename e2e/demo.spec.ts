@@ -35,6 +35,11 @@ async function settle(page: Page) {
 const centre = (page: Page, id: string) =>
   page.evaluate((id) => document.getElementById(id)!.scrollIntoView({ block: 'center' }), id)
 
+test.beforeEach(async ({ page }) => {
+  const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
+  expect(webgl, 'this browser has no WebGL 2, so nothing else can pass').toBe(true)
+})
+
 for (const [name, { path, sections }] of Object.entries(pages)) {
   test(`${name}: every section has its own view, and the page goes idle`, async ({ page }, info) => {
     const errors: string[] = []
