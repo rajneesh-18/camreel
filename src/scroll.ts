@@ -154,7 +154,8 @@ function layoutTop(element: HTMLElement): number {
   }
   // Offsets inside an unpositioned body already count from the top of the page,
   // and body.offsetTop is always 0, even when it has a margin.
-  // (Browsers disagree on whether a positioned body's own border counts. Ignored.)
+  // Browsers disagree on whether a border on the body counts, so with one the
+  // result can be off by its width.
   if (parent && getComputedStyle(parent).position !== 'static') {
     top += parent.getBoundingClientRect().top + window.scrollY
   }

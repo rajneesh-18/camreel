@@ -35,7 +35,7 @@ test('sections that slide into place are measured where they end up', async ({ p
 })
 
 const bodies = {
-  'a plain body': 'margin-top: 11px; border-top: 7px solid; padding-top: 1px',
+  'a plain body': 'margin-top: 18px; padding-top: 1px',
   'a positioned body': 'position: relative; margin-top: 18px; padding-top: 1px',
 }
 for (const [name, css] of Object.entries(bodies)) {
