@@ -131,22 +131,20 @@ function Lamp() {
 }
 ```
 
-To scrub an animation exported from Blender, drive its mixer's time:
+To scrub an animation exported from Blender, pause its clips and set their time:
 
 ```tsx
 const { scene, animations } = useGLTF('/model.glb')
-const mixer = useMemo(() => {
+const { mixer, actions } = useMemo(() => {
   const mixer = new AnimationMixer(scene)
-  for (const clip of animations) {
-    const action = mixer.clipAction(clip)
-    action.setLoop(LoopOnce, 1)
-    action.clampWhenFinished = true
-    action.play()
-  }
-  return mixer
+  const actions = animations.map((clip) => mixer.clipAction(clip).play())
+  for (const action of actions) action.paused = true
+  return { mixer, actions }
 }, [scene, animations])
-useReelValue([{ at: '#open', value: 0 }, { at: '#closed', value: animations[0].duration }], (time) => {
-  mixer.setTime(time)
+
+useReelValue([{ at: '#closed', value: 0 }, { at: '#open', value: animations[0].duration }], (time) => {
+  for (const action of actions) action.time = time
+  mixer.update(0)
 })
 ```
 

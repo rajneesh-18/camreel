@@ -269,13 +269,17 @@ test('shift moves the picture on screen without moving the camera', async () => 
 test('useReelValue drives numbers, colours and animation clips', async () => {
   const model = new Object3D()
   const mixer = new AnimationMixer(model)
-  mixer.clipAction(new AnimationClip('lift', 2, [new VectorKeyframeTrack('.position', [0, 2], [0, 0, 0, 0, 8, 0])])).play()
+  const action = mixer.clipAction(new AnimationClip('lift', 2, [new VectorKeyframeTrack('.position', [0, 2], [0, 0, 0, 0, 8, 0])])).play()
+  action.paused = true // as in the README
   let intensity = -1
   let colour: number[] = []
   const Values = () => {
     useReelValue([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 10 }], (value) => { intensity = value })
     useReelValue([{ at: 0, value: [1, 0, 0], curve: 'linear' }, { at: 1, value: [0, 0, 1] }], (value) => { colour = [...value] })
-    useReelValue([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 1.99 }], (time) => { mixer.setTime(time) })
+    useReelValue([{ at: 0, value: 0, curve: 'linear' }, { at: 1, value: 2 }], (time) => {
+      action.time = time
+      mixer.update(0)
+    })
     return null
   }
   const { frame } = await mount({ children: <Values /> })
@@ -284,7 +288,14 @@ test('useReelValue drives numbers, colours and animation clips', async () => {
   await frame()
   expect(intensity).toBeCloseTo(5)
   expect(colour).toEqual([0.5, 0, 0.5])
-  expect(model.position.y).toBeCloseTo(3.98)
+  expect(model.position.y).toBeCloseTo(4)
+  // Reaching the end must not stop it from playing back.
+  scrollTo(2000)
+  await frame()
+  expect(model.position.y).toBeCloseTo(8)
+  scrollTo(500)
+  await frame()
+  expect(model.position.y).toBeCloseTo(2)
 })
 
 test('each section is measured once per layout, however many tracks use it', async () => {
