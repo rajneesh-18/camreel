@@ -23,21 +23,20 @@ jobs:
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      # Browsers come preinstalled. Keep in step with @playwright/test in package-lock.json.
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    env:
+      HOME: /root # Firefox refuses to run when HOME belongs to another user.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { project: chrome, engine: chromium }
-          - { project: android, engine: chromium }
-          - { project: firefox, engine: firefox }
-          - { project: webkit, engine: webkit }
-          - { project: iphone, engine: webkit }
+        project: [chrome, android, firefox, webkit, iphone]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: xvfb-run npm run test:browser -- --project ${{ matrix.project }}
       - if: failure()
         uses: actions/upload-artifact@v7
