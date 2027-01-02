@@ -24,6 +24,8 @@ export interface Shot extends Key {
    * to leave room for text. [0.2, 0] moves everything right by a fifth.
    */
   shift?: readonly [x: number, y: number]
+  /** Tilts the picture, in degrees clockwise. */
+  roll?: number
   /** Most useful with orthographic cameras. */
   zoom?: number
   /** Replaces any of the above when the canvas is taller than it is wide. */

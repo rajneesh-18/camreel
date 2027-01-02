@@ -44,6 +44,7 @@ function settings(shot: Omit<Shot, 'at'>): string[] {
   if (shot.fov !== undefined) lines.push(`fov: ${shot.fov}`)
   if (shot.shift) lines.push(`shift: ${vector(shot.shift)}`)
   if (shot.zoom !== undefined) lines.push(`zoom: ${shot.zoom}`)
+  if (shot.roll !== undefined) lines.push(`roll: ${shot.roll}`)
   if (shot.hold !== undefined) lines.push(`hold: ${shot.hold}`)
   if (shot.curve) lines.push(`curve: ${quote(shot.curve)}`)
   return lines

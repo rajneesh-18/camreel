@@ -8,6 +8,7 @@ Added
 - A warning when a number in `at` is outside 0 to 1, for example `50` meant as 50%.
 - A warning when a key points at a `position: sticky` or `fixed` element, which has no steady place on the page.
 - `<ReelGroup>` accepts a `ref` to its group.
+- `roll` on shots: tilt the picture, in degrees.
 
 Fixed
 

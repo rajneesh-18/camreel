@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Object3D, PerspectiveCamera } from 'three'
+import { Object3D, PerspectiveCamera, Vector3 } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createReel, type Shot } from '../src/three.js'
 import { debugReel } from '../src/three-debug.js'
@@ -207,5 +207,26 @@ test('warns about sections that stick to the screen', () => {
   reel.update(0)
   expect(warn).toHaveBeenCalledTimes(1)
   expect(warn.mock.calls[0]![0]).toContain('#b is position: sticky')
+  reel.dispose()
+})
+
+test('roll tilts the picture clockwise, and does not add up', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, [
+    { at: '#a', position: [0, 0, 10], lookAt: [0, 0, 0], roll: 0, curve: 'linear' },
+    { at: '#b', position: [0, 0, 10], roll: 90 },
+  ])
+  const up = () => {
+    camera.updateMatrixWorld()
+    return new Vector3(0, 1, 0).project(camera)
+  }
+  reel.update(0)
+  expect(up().x).toBeCloseTo(0)
+  expect(up().y).toBeGreaterThan(0.1)
+  scrollTo(1000)
+  for (let i = 0; i < 5; i++) reel.update(0)
+  expect(up().x).toBeGreaterThan(0.1) // what pointed up now points right
+  expect(up().y).toBeCloseTo(0)
   reel.dispose()
 })
