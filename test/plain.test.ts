@@ -297,3 +297,15 @@ test('Reset puts back the shots from the code', () => {
   expect(root.querySelector('li')!.textContent).toBe('#a0px')
   reel.dispose()
 })
+
+test('the panel folds away and comes back', () => {
+  const { reel, root, button, press } = openPanel()
+  const body = root.querySelector<HTMLElement>('.body')!
+  press('.fold')
+  expect(body.hidden).toBe(true)
+  expect(button('.fold').textContent).toBe('Show')
+  expect(button('.fold').getAttribute('aria-expanded')).toBe('false')
+  press('.fold')
+  expect(body.hidden).toBe(false)
+  reel.dispose()
+})

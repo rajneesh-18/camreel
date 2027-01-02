@@ -19,8 +19,10 @@ const css = `
     background: #191d1b; color: #eef0ea; font: 13px/1.4 system-ui, sans-serif; }
   .title { display: flex; justify-content: space-between; margin-bottom: 8px; color: #a9b0ab; font-variant-numeric: tabular-nums; }
   .panel.left { right: auto; left: 12px; }
-  .side { padding: 0 4px; border: 0; background: none; color: #a9b0ab; }
-  .side:hover { color: #eef0ea; }
+  .panel.folded { width: auto; }
+  .panel.folded .title { margin: 0; gap: 12px; }
+  .title button { padding: 0 4px; border: 0; background: none; color: #a9b0ab; }
+  .title button:hover { color: #eef0ea; }
   ol { margin: 0 0 10px; padding: 0; list-style: none; }
   button { font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
   button:focus-visible { outline: 2px solid #f0a040; outline-offset: 1px; }
@@ -51,7 +53,8 @@ export function createPanel(
   root.innerHTML = `<style>${css}</style>
     <div class="drag" hidden></div>
     <section class="panel" aria-label="camreel debug">
-      <div class="title"><span>camreel <span class="progress"></span></span><button class="side" type="button">Switch side</button></div>
+      <div class="title"><span>camreel <span class="progress"></span></span><span><button class="side" type="button">Switch side</button><button class="fold" type="button" aria-expanded="true">Hide</button></span></div>
+      <div class="body">
       <ol></ol>
       <div class="actions idle">
         <button class="move" type="button">Move camera</button>
@@ -64,6 +67,7 @@ export function createPanel(
         <div class="actions"><button class="keep" type="button">Keep</button><button class="cancel" type="button">Cancel</button></div>
       </div>
       <pre hidden></pre>
+      </div>
     </section>`
   document.body.append(host)
 
@@ -228,6 +232,13 @@ export function createPanel(
   }
   keep.onclick = keepShot
   find('.side').onclick = () => find('.panel').classList.toggle('left')
+  const fold = find<HTMLButtonElement>('.fold')
+  fold.onclick = () => {
+    const folded = find('.panel').classList.toggle('folded')
+    find('.body').hidden = folded
+    fold.textContent = folded ? 'Show' : 'Hide'
+    fold.setAttribute('aria-expanded', String(!folded))
+  }
   find('.cancel').onclick = () => setFree(false)
   copy.onclick = () => { if (active) void copyText(copy, shotSource(currentShot())) }
   copyAll.onclick = () => void copyText(copyAll, shotsSource(scroll.shots))
