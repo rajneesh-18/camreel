@@ -89,3 +89,10 @@ for (const inside of [false, true]) {
     await expect(rows(page)).toHaveText(expected)
   })
 }
+
+test('a section hidden on this screen is skipped, and comes back when shown', async ({ page }) => {
+  await open(page, '#b { display: none }', sections)
+  await expect(rows(page)).toHaveText(['#a (start)0px', '#b (start)not found', '#c (start)1500px'])
+  await page.evaluate(() => { document.getElementById('b')!.style.display = 'block' })
+  await expect(rows(page)).toHaveText(['#a (start)0px', '#b (start)1500px', '#c (start)3000px'])
+})

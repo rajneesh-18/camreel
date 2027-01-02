@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Fixed
+
+- A section hidden with `display: none`, for example on phones, is skipped. Its shot used to land at the top of the page.
+
 ## 0.3.0
 
 Added

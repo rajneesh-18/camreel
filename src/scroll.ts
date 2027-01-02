@@ -121,6 +121,9 @@ export class ScrollState {
       }
       return null
     }
+    // Hidden, for example by a media query: it has no place on the page.
+    // Older browsers can't tell. TypeScript thinks they all can.
+    if ((element.checkVisibility as undefined | (() => boolean))?.call(element) === false) return null
     const bounds = this.locate(element)
     this.measured.set(target, bounds)
     return bounds
