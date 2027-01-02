@@ -14,13 +14,14 @@ export function anchorLabel(at: Anchor): string {
  */
 export function editShot(
   shot: Shot,
-  change: { position: Vec3; lookAt: Vec3; fov?: number },
+  change: { position: Vec3; lookAt: Vec3; fov?: number; shift?: readonly [number, number] },
   portrait: boolean,
 ): Shot {
   const moved = {
     position: round(change.position),
     lookAt: round(change.lookAt),
     ...(change.fov !== undefined && { fov: change.fov }),
+    ...(change.shift && { shift: round(change.shift) }),
   }
   return portrait ? { ...shot, portrait: { ...shot.portrait, ...moved } } : { ...shot, ...moved }
 }
@@ -46,7 +47,7 @@ function settings(shot: Omit<Shot, 'at'>): string[] {
   if (shot.zoom !== undefined) lines.push(`zoom: ${shot.zoom}`)
   if (shot.roll !== undefined) lines.push(`roll: ${shot.roll}`)
   if (shot.hold !== undefined) lines.push(`hold: ${shot.hold}`)
-  if (shot.curve) lines.push(`curve: ${quote(shot.curve)}`)
+  if (shot.curve) lines.push(`curve: ${typeof shot.curve === 'function' ? shot.curve.name || shot.curve : quote(shot.curve)}`)
   return lines
 }
 

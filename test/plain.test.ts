@@ -230,3 +230,115 @@ test('roll tilts the picture clockwise, and does not add up', () => {
   expect(up().y).toBeCloseTo(0)
   reel.dispose()
 })
+
+test('onShot reports the nearest shot, once per change', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const seen: number[] = []
+  const given = [...shots, { at: '#c', position: [0, 0, 1] } as const] // the last one hides the one before
+  reel.camera(new PerspectiveCamera(), given, {
+    onShot: (index, shot) => {
+      seen.push(index)
+      expect(shot).toBe(given[index])
+    },
+  })
+  for (const y of [0, 100, 499, 501, 1000, 1400, 1600, 2000, 0]) {
+    scrollTo(y)
+    reel.update(0.016)
+  }
+  expect(seen).toEqual([0, 1, 3, 0])
+  reel.dispose()
+})
+
+test('scrollTo goes to where a shot is reached', () => {
+  const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const reel = createReel({ canvas })
+  const { scrollTo } = reel
+  scrollTo('#b')
+  scrollTo(1)
+  scrollTo({ target: '#b', align: 'start', offset: 50 }, 'instant')
+  scrollTo('#missing')
+  expect(scrolled.mock.calls).toEqual([
+    [{ top: 1000, behavior: 'smooth' }], [{ top: 2000, behavior: 'smooth' }], [{ top: 1050, behavior: 'instant' }],
+  ])
+  reel.dispose()
+})
+
+/** A reel with the debug panel open, and ways to use it. */
+function openPanel() {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, shots)
+  debugReel(reel)
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  const button = (name: string) => root.querySelector<HTMLButtonElement>(name)!
+  const press = (name: string) => {
+    button(name).click()
+    reel.update(0)
+  }
+  reel.update(0)
+  return { reel, camera, root, button, press }
+}
+
+test('Reset puts back the shots from the code', () => {
+  const { reel, camera, root, button, press } = openPanel()
+  expect(button('.reset').hidden).toBe(true)
+  for (const x of [1, 2]) {
+    press('.move')
+    camera.position.set(x, 2, 3)
+    press('.keep')
+    expect(camera.position.x).toBe(x)
+  }
+  expect(button('.reset').hidden).toBe(false)
+  press('.reset')
+  expect(camera.position.toArray()).toEqual([0, 0, 10])
+  expect(button('.reset').hidden).toBe(true)
+  expect(root.querySelector('li')!.textContent).toBe('#a0px')
+  reel.dispose()
+})
+
+test('the panel folds away and comes back', () => {
+  const { reel, root, button, press } = openPanel()
+  const body = root.querySelector<HTMLElement>('.body')!
+  press('.fold')
+  expect(body.hidden).toBe(true)
+  expect(button('.fold').textContent).toBe('Show')
+  expect(button('.fold').getAttribute('aria-expanded')).toBe('false')
+  press('.fold')
+  expect(body.hidden).toBe(false)
+  reel.dispose()
+})
+
+test('the panel edits the shift of one shot, and Cancel takes it off', () => {
+  const { reel, camera, root, button, press } = openPanel()
+  const aspect = camera.aspect
+  const slide = (name: string, value: string) => {
+    const input = root.querySelector<HTMLInputElement>(name)!
+    input.value = value
+    input.dispatchEvent(new Event('input'))
+    reel.update(0)
+  }
+  press('.move')
+  slide('.right', '0.2')
+  expect(camera.view?.enabled).toBe(true)
+  press('.cancel')
+  expect(camera.view?.enabled).toBeFalsy()
+
+  press('.move')
+  slide('.right', '0.2')
+  slide('.up', '-0.1')
+  expect(camera.aspect).toBeCloseTo(aspect)
+  expect(root.querySelector('pre')!.textContent).toContain('shift: [0.2, -0.1]')
+  press('.keep')
+  expect(camera.view!.offsetX / camera.view!.fullWidth).toBeCloseTo(-0.2)
+  scrollTo(1000)
+  reel.update(0)
+  expect(camera.view!.offsetX).toBeCloseTo(0) // the next shot had none, and still has none
+  press('.move')
+  expect(root.querySelector('pre')!.textContent).toContain('shift: [0, 0]')
+  press('.cancel')
+  expect(button('.reset').hidden).toBe(false)
+  press('.reset')
+  reel.dispose()
+})

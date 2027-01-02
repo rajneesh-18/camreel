@@ -117,7 +117,7 @@ for (const path of ['/?debug', '/plain/?debug']) {
     await page.mouse.down()
     await page.mouse.move(140, 170, { steps: 5 })
     await page.mouse.up()
-    await panel.getByRole('slider').fill('60')
+    await panel.getByRole('slider', { name: 'Lens' }).fill('60')
     // The source is written on the next frame.
     await expect(panel.locator('pre')).toContainText('fov: 60')
     if (isMobile) await expect(panel.locator('pre')).toContainText('portrait: {')
