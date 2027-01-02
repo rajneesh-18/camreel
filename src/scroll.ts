@@ -115,12 +115,9 @@ export class ScrollState {
       : target
     if (!element) {
       const name = typeof target === 'string' ? `"${target}"` : 'a ref'
-      if (!this.warned.has(name)) {
-        this.warned.add(name)
-        // A forgotten # is the usual slip.
-        const hint = typeof target === 'string' && document.getElementById(target) ? ` Did you mean "#${target}"?` : ''
-        console.warn(`[camreel] No element found for ${name}.${hint} Its keys are skipped until it appears.`)
-      }
+      // A forgotten # is the usual slip.
+      const hint = typeof target === 'string' && document.getElementById(target) ? ` Did you mean "#${target}"?` : ''
+      this.warn(`No element found for ${name}.${hint} Its keys are skipped until it appears.`)
       return null
     }
     // Hidden, for example by a media query: it has no place on the page.
@@ -129,6 +126,13 @@ export class ScrollState {
     const bounds = this.locate(element)
     this.measured.set(target, bounds)
     return bounds
+  }
+
+  /** Once per message: layout is measured often. */
+  private warn(message: string): void {
+    if (this.warned.has(message)) return
+    this.warned.add(message)
+    console.warn(`[camreel] ${message}`)
   }
 
   private locate(element: HTMLElement): { top: number; height: number } {
@@ -152,7 +156,12 @@ export class ScrollState {
 
   /** Scroll offset at which an anchor is reached, or null if its element is missing. */
   resolve(anchor: Anchor): number | null {
-    if (typeof anchor === 'number') return clamp(anchor, 0, 1) * this.max
+    if (typeof anchor === 'number') {
+      if (!(anchor >= 0 && anchor <= 1)) {
+        this.warn(`at: ${anchor} is outside the page. Numbers run from 0 (top) to 1 (bottom). For pixels, use { target, align: 'start', offset }.`)
+      }
+      return clamp(anchor || 0, 0, 1) * this.max
+    }
     const { target, align = 'center', offset = 0 } =
       typeof anchor === 'string' ? { target: anchor } : anchor
     const bounds = this.bounds(target)
