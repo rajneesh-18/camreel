@@ -309,3 +309,36 @@ test('the panel folds away and comes back', () => {
   expect(body.hidden).toBe(false)
   reel.dispose()
 })
+
+test('the panel edits the shift of one shot, and Cancel takes it off', () => {
+  const { reel, camera, root, button, press } = openPanel()
+  const aspect = camera.aspect
+  const slide = (name: string, value: string) => {
+    const input = root.querySelector<HTMLInputElement>(name)!
+    input.value = value
+    input.dispatchEvent(new Event('input'))
+    reel.update(0)
+  }
+  press('.move')
+  slide('.right', '0.2')
+  expect(camera.view?.enabled).toBe(true)
+  press('.cancel')
+  expect(camera.view?.enabled).toBeFalsy()
+
+  press('.move')
+  slide('.right', '0.2')
+  slide('.up', '-0.1')
+  expect(camera.aspect).toBeCloseTo(aspect)
+  expect(root.querySelector('pre')!.textContent).toContain('shift: [0.2, -0.1]')
+  press('.keep')
+  expect(camera.view!.offsetX / camera.view!.fullWidth).toBeCloseTo(-0.2)
+  scrollTo(1000)
+  reel.update(0)
+  expect(camera.view!.offsetX).toBeCloseTo(0) // the next shot had none, and still has none
+  press('.move')
+  expect(root.querySelector('pre')!.textContent).toContain('shift: [0, 0]')
+  press('.cancel')
+  expect(button('.reset').hidden).toBe(false)
+  press('.reset')
+  reel.dispose()
+})

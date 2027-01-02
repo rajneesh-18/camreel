@@ -15,6 +15,7 @@ Added
 - `scrollTo(at)` on `useReel()` and in `camreel/three`: scroll the page to a shot, for example from a click on the model.
 - Debug panel: **Reset** puts back the shots from your code.
 - Debug panel: **Hide** folds it into a corner, so it stops covering a phone screen.
+- Debug panel: **Right** and **Up** sliders set the `shift` of a shot.
 
 Fixed
 
