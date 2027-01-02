@@ -230,3 +230,36 @@ test('roll tilts the picture clockwise, and does not add up', () => {
   expect(up().y).toBeCloseTo(0)
   reel.dispose()
 })
+
+test('onShot reports the nearest shot, once per change', () => {
+  const reel = createReel({ canvas, smooth: 0 })
+  const seen: number[] = []
+  const given = [...shots, { at: '#c', position: [0, 0, 1] } as const] // the last one hides the one before
+  reel.camera(new PerspectiveCamera(), given, {
+    onShot: (index, shot) => {
+      seen.push(index)
+      expect(shot).toBe(given[index])
+    },
+  })
+  for (const y of [0, 100, 499, 501, 1000, 1400, 1600, 2000, 0]) {
+    scrollTo(y)
+    reel.update(0.016)
+  }
+  expect(seen).toEqual([0, 1, 3, 0])
+  reel.dispose()
+})
+
+test('scrollTo goes to where a shot is reached', () => {
+  const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const reel = createReel({ canvas })
+  const { scrollTo } = reel
+  scrollTo('#b')
+  scrollTo(1)
+  scrollTo({ target: '#b', align: 'start', offset: 50 }, 'instant')
+  scrollTo('#missing')
+  expect(scrolled.mock.calls).toEqual([
+    [{ top: 1000, behavior: 'smooth' }], [{ top: 2000, behavior: 'smooth' }], [{ top: 1050, behavior: 'instant' }],
+  ])
+  reel.dispose()
+})

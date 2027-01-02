@@ -109,7 +109,7 @@ export function createPanel(
       button.disabled = y === null
       button.onclick = () => {
         setFree(false)
-        if (y !== null) scroll.scrollTo(y)
+        if (y !== null) scroll.scrollToOffset(y)
       }
       return { shot, y, button, hidden: false }
     })
@@ -188,7 +188,7 @@ export function createPanel(
     editedShots = scroll.shots.map((old, i) => (i === index ? shot : newFov ? { ...old, fov: saved!.fov } : old))
     scroll.editShots(editedShots)
     // Show the shot as it will be seen, not from wherever the page was.
-    scroll.scrollTo(rows[index]!.y!)
+    scroll.scrollToOffset(rows[index]!.y!)
   }
 
   async function copyText(button: HTMLButtonElement, text: string) {
