@@ -196,3 +196,16 @@ test('warns once about a page position that looks like pixels or a percentage', 
   expect(value).not.toBeNaN()
   reel.dispose()
 })
+
+test('warns about sections that stick to the screen', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  document.getElementById('b')!.style.position = 'sticky'
+  const reel = createReel({ canvas })
+  reel.camera(new PerspectiveCamera(), shots)
+  reel.update(0)
+  reel.measure()
+  reel.update(0)
+  expect(warn).toHaveBeenCalledTimes(1)
+  expect(warn.mock.calls[0]![0]).toContain('#b is position: sticky')
+  reel.dispose()
+})
