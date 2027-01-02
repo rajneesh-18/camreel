@@ -96,3 +96,13 @@ test('random tracks hit their keys, stay in range and never jump', () => {
     }
   }
 })
+
+test('a function is used as the easing, and may overshoot', () => {
+  const back = (t: number) => t * t * (2.7 * t - 1.7)
+  const keys: [number, number, Curve?][] = [[0, 10, back], [100, 20, 'linear'], [200, 30]]
+  expect(at(keys, 50)).toBeCloseTo(10 + 10 * back(0.5))
+  expect(at(keys, 30)).toBeLessThan(10)
+  expect(at(keys, 100)).toBe(20)
+  expect(at(keys, 150)).toBeCloseTo(25)
+  expect(at(keys, 30, true)).toBe(10) // reduced motion still cuts
+})

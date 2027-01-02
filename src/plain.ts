@@ -1,9 +1,10 @@
 import type { Object3D, OrthographicCamera, PerspectiveCamera } from 'three'
 import {
-  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createValueTracks, isPortrait,
-  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type Path, type Size,
+  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createShotWatcher, createValueTracks,
+  isPortrait,
+  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type OnShot, type Path, type Size,
 } from './core.js'
-import { ScrollState, type Target } from './scroll.js'
+import { ScrollState, type Anchor, type Target } from './scroll.js'
 import type { Pose, Shot, ValueKey } from './types.js'
 
 export interface ReelOptions {
@@ -30,10 +31,15 @@ export type Remove = () => void
 export interface Reel {
   /**
    * Moves a camera through a list of shots. With path 'orbit' it swings around
-   * the look-at point instead of taking the direct line. Returns a function that
-   * stops it.
+   * the look-at point instead of taking the direct line. `onShot` is called with
+   * the nearest shot at the start, and whenever that changes. Returns a function
+   * that stops it.
    */
-  camera(camera: PerspectiveCamera | OrthographicCamera, shots: readonly Shot[], options?: { path?: Path }): Remove
+  camera(
+    camera: PerspectiveCamera | OrthographicCamera,
+    shots: readonly Shot[],
+    options?: { path?: Path; onShot?: OnShot },
+  ): Remove
   /** Moves an object through a list of poses. Returns a function that stops it. */
   object(object: Object3D, poses: readonly Pose[]): Remove
   /**
@@ -52,6 +58,8 @@ export interface Reel {
   invalidate(): void
   /** Measures every section again, after a change that keeps the page's size. */
   measure(): void
+  /** Scrolls the page to where a key with this `at` is reached. Smooth unless the visitor prefers reduced motion. */
+  scrollTo(at: Anchor, behavior?: ScrollBehavior): void
   /** An element's progress through the viewport, 0 as it enters to 1 as it leaves. */
   sectionProgress(target: Target): number
   /** Smoothed page progress, 0 to 1. */
@@ -139,8 +147,9 @@ export function createReel(options: ReelOptions): Reel {
   const stopWatching = watchReducedMotion(scroll, reducedMotion, invalidate)
 
   const reel: Reel = {
-    camera(camera, given, { path = 'straight' } = {}) {
+    camera(camera, given, { path = 'straight', onShot } = {}) {
       let shots = given
+      const watch = createShotWatcher()
       const edit = (edited: readonly Shot[]) => {
         shots = scroll.shots = edited
         mover.rebuild()
@@ -152,7 +161,10 @@ export function createReel(options: ReelOptions): Reel {
       const mover = add(
         () => {
           const sample = createShotTracks(shots, scroll.portrait, path)
-          return () => applyShot(camera, scroll, size, sample(scroll))
+          return () => {
+            applyShot(camera, scroll, size, sample(scroll))
+            if (onShot) watch(shots, scroll, onShot)
+          }
         },
         () => {
           if (usesShift(shots)) camera.clearViewOffset()
@@ -179,6 +191,7 @@ export function createReel(options: ReelOptions): Reel {
     update,
     invalidate,
     measure: () => scroll.measure(),
+    scrollTo: scroll.scrollTo,
     sectionProgress: (target) => scroll.sectionProgress(target),
     get progress() {
       return scroll.progress

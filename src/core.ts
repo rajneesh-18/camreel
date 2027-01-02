@@ -106,6 +106,35 @@ export function applyShot(camera: Camera, scroll: ScrollState, size: Size, value
   if (changed) lens.updateProjectionMatrix()
 }
 
+export type OnShot = (index: number, shot: Shot) => void
+
+/** Returns a function that reports the nearest shot whenever it becomes a different one. */
+export function createShotWatcher() {
+  let version = -1
+  let watched: readonly Shot[] = []
+  let places: (number | null)[] = []
+  let current = -1
+  return (shots: readonly Shot[], scroll: ScrollState, onShot: OnShot): void => {
+    if (version !== scroll.version || watched !== shots) {
+      version = scroll.version
+      watched = shots
+      places = shots.map((shot) => scroll.resolve(shot.at))
+    }
+    let nearest = -1
+    let distance = Infinity
+    places.forEach((y, i) => {
+      // Of two shots at one offset only the later is seen.
+      if (y !== null && Math.abs(y - scroll.y) <= distance) {
+        nearest = i
+        distance = Math.abs(y - scroll.y)
+      }
+    })
+    if (nearest < 0 || nearest === current) return
+    current = nearest
+    onShot(nearest, shots[nearest]!)
+  }
+}
+
 export const usesShift = (shots: readonly Shot[]) => shots.some((shot) => shot.shift || shot.portrait?.shift)
 
 const poseChannels: Channels<Pose> = {
