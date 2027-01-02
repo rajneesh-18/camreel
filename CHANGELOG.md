@@ -9,6 +9,7 @@ Added
 Fixed
 
 - A section hidden with `display: none`, for example on phones, is skipped. Its shot used to land at the top of the page.
+- Ids that aren't valid CSS, such as `#3d` or the ones React's `useId` makes, work in `at`. They used to throw.
 
 ## 0.3.0
 

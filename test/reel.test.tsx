@@ -483,3 +483,27 @@ test('suggests the # when a section name is missing it', async () => {
   expect(messages.find((message) => message.includes('"b"'))).toContain('Did you mean "#b"?')
   expect(messages.find((message) => message.includes('"nowhere"'))).not.toContain('Did you mean')
 })
+
+test('finds ids that are not valid CSS, and survives a selector that makes no sense', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  document.getElementById('b')!.id = '3d:intro'
+  let camera!: PerspectiveCamera
+  const Probe = () => {
+    camera = useThree((state) => state.camera) as PerspectiveCamera
+    return null
+  }
+  const renderer = await create(
+    <Reel smooth={0}>
+      <ReelCamera shots={[
+        { at: '#a', position: [0, 0, 1] },
+        { at: '#3d:intro', position: [0, 0, 2] },
+        { at: '##', position: [0, 0, 3] },
+      ]} />
+      <Probe />
+    </Reel>,
+  )
+  scrollTo(1000)
+  await renderer.advanceFrames(1, 0.016)
+  expect(camera.position.z).toBe(2)
+  expect(warn.mock.calls.some(([message]) => String(message).includes('"##"'))).toBe(true)
+})
