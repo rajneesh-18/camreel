@@ -9,6 +9,12 @@ Added
 - A warning when a key points at a `position: sticky` or `fixed` element, which has no steady place on the page.
 - `<ReelGroup>` accepts a `ref` to its group.
 - `roll` on shots: tilt the picture, in degrees.
+- `curve` accepts your own easing function.
+- `enabled={false}` on `<ReelCamera>` hands the camera over, for example to `OrbitControls`.
+- `onShot` on `<ReelCamera>` and `reel.camera`: called when another shot becomes the nearest one.
+- `scrollTo(at)` on `useReel()` and in `camreel/three`: scroll the page to a shot, for example from a click on the model.
+- Debug panel: **Reset** puts back the shots from your code.
+- Debug panel: **Hide** folds it into a corner, so it stops covering a phone screen.
 
 Fixed
 

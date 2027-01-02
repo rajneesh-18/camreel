@@ -6,8 +6,9 @@ import {
 } from 'react'
 import type { Group, PerspectiveCamera } from 'three'
 import {
-  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createValueTracks, isPortrait,
-  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type Path, type Values,
+  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createShotWatcher, createValueTracks,
+  isPortrait,
+  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type OnShot, type Path, type Values,
 } from './core.js'
 import { ScrollState, type Target } from './scroll.js'
 import type { Pose, Shot, ValueKey } from './types.js'
@@ -58,7 +59,7 @@ export function Reel({ children, smooth = 0.15, reducedMotion = 'cut', container
 }
 
 /** Live scroll state. Read it inside `useFrame`; it does not re-render. */
-export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced' | 'measure'>> {
+export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced' | 'measure' | 'scrollTo'>> {
   return useScrollState()
 }
 
@@ -96,16 +97,21 @@ export interface ReelCameraProps {
    * Default 'straight'.
    */
   path?: Path
+  /** False leaves the camera alone, so that something else, such as OrbitControls, can move it. Default true. */
+  enabled?: boolean
+  /** Called with the nearest shot at the start, and whenever that changes. */
+  onShot?: OnShot
 }
 
 /** Moves the canvas's default camera through a list of shots. */
-export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps) {
+export function ReelCamera({ shots: given, path = 'straight', enabled = true, onShot }: ReelCameraProps) {
   // Shots edited in the debug panel, for as long as the list they came from stays.
   const [edit, setEdit] = useState<{ given: readonly Shot[]; shots: readonly Shot[] } | null>(null)
   const shots = edit?.given === given ? edit.shots : given
   const camera = useThree((state) => state.camera)
   const scroll = useScrollState()
 
+  const invalidate = useThree((state) => state.invalidate)
   const size = useThree((state) => state.size)
   const portrait = usePortrait()
 
@@ -120,13 +126,18 @@ export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps)
     }
   }, [scroll, given, shots, portrait])
 
+  const [watch] = useState(createShotWatcher)
   const shifts = usesShift(shots)
   useLayoutEffect(() => {
     if (shifts) return () => (camera as PerspectiveCamera).clearViewOffset()
   }, [camera, shifts])
 
   const sample = useMemo(() => createShotTracks(shots, portrait, path), [shots, portrait, path])
-  useTracks(sample, (values) => applyShot(camera, scroll, size, values))
+  useEffect(() => invalidate(), [enabled, invalidate])
+  useTracks(sample, (values) => {
+    if (enabled) applyShot(camera, scroll, size, values)
+    if (onShot) watch(shots, scroll, onShot)
+  })
   return null
 }
 
