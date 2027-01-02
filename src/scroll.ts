@@ -110,7 +110,7 @@ export class ScrollState {
     const known = this.measured.get(target)
     if (known) return known
     const element =
-      typeof target === 'string' ? document.querySelector<HTMLElement>(target)
+      typeof target === 'string' ? query(target)
       : 'current' in target ? target.current
       : target
     if (!element) {
@@ -159,6 +159,15 @@ export class ScrollState {
     if (!bounds) return null
     const factor = align === 'start' ? 0 : align === 'end' ? 1 : 0.5
     return clamp(bounds.top + (bounds.height - this.viewport) * factor + offset, 0, this.max)
+  }
+}
+
+/** The first match. Ids such as '#3d' are valid HTML but not valid CSS, so those are looked up by id. */
+function query(selector: string): HTMLElement | null {
+  try {
+    return document.querySelector<HTMLElement>(selector)
+  } catch {
+    return selector.startsWith('#') ? document.getElementById(selector.slice(1)) : null
   }
 }
 
