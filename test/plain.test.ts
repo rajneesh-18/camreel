@@ -183,3 +183,16 @@ test('rejects values of different shapes instead of animating NaN', () => {
   expect(() => reel.value([] as { at: number; value: number }[], apply)).not.toThrow()
   reel.dispose()
 })
+
+test('warns once about a page position that looks like pixels or a percentage', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const reel = createReel({ canvas })
+  let value = -1
+  reel.value([{ at: 0, value: 0 }, { at: 50, value: 1 }, { at: NaN, value: 7 }], (next) => { value = next })
+  reel.update(0)
+  reel.measure()
+  reel.update(0)
+  expect(warn.mock.calls.map(([message]) => String(message).split(' is')[0])).toEqual(['[camreel] at: 50', '[camreel] at: NaN'])
+  expect(value).not.toBeNaN()
+  reel.dispose()
+})

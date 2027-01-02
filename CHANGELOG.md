@@ -5,6 +5,7 @@
 Added
 
 - The warning for a missing section suggests the `#` when you forgot it.
+- A warning when a number in `at` is outside 0 to 1, for example `50` meant as 50%.
 
 Fixed
 
