@@ -266,7 +266,7 @@ import { ReelDebug } from 'camreel/debug'
 1. Click a shot in the panel to scroll to it.
 2. Press **Move camera**. Drag to orbit, right-drag to pan, scroll to zoom, and use **Lens** to change the field of view.
 3. Press **Keep**. The page uses the new shot straight away, so you can scroll and see how it flows. In a tall window, this changes the shot's `portrait` settings.
-4. Press **Copy shot** or **Copy all** and paste the result into your code. Kept shots are lost when the page reloads.
+4. Press **Copy shot** or **Copy all** and paste the result into your code. Kept shots are lost when the page reloads, or when you press **Reset**.
 
 `import.meta.env.DEV` is Vite's flag; use `process.env.NODE_ENV !== 'production'` elsewhere. [Try it in the demo](https://rajneesh-18.github.io/camreel/?debug).
 

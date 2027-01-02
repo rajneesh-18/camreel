@@ -13,6 +13,7 @@ Added
 - `enabled={false}` on `<ReelCamera>` hands the camera over, for example to `OrbitControls`.
 - `onShot` on `<ReelCamera>` and `reel.camera`: called when another shot becomes the nearest one.
 - `scrollTo(at)` on `useReel()` and in `camreel/three`: scroll the page to a shot, for example from a click on the model.
+- Debug panel: **Reset** puts back the shots from your code.
 
 Fixed
 

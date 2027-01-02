@@ -263,3 +263,37 @@ test('scrollTo goes to where a shot is reached', () => {
   ])
   reel.dispose()
 })
+
+/** A reel with the debug panel open, and ways to use it. */
+function openPanel() {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const reel = createReel({ canvas, smooth: 0 })
+  const camera = new PerspectiveCamera()
+  reel.camera(camera, shots)
+  debugReel(reel)
+  const root = document.querySelector('[data-camreel-debug]')!.shadowRoot!
+  const button = (name: string) => root.querySelector<HTMLButtonElement>(name)!
+  const press = (name: string) => {
+    button(name).click()
+    reel.update(0)
+  }
+  reel.update(0)
+  return { reel, camera, root, button, press }
+}
+
+test('Reset puts back the shots from the code', () => {
+  const { reel, camera, root, button, press } = openPanel()
+  expect(button('.reset').hidden).toBe(true)
+  for (const x of [1, 2]) {
+    press('.move')
+    camera.position.set(x, 2, 3)
+    press('.keep')
+    expect(camera.position.x).toBe(x)
+  }
+  expect(button('.reset').hidden).toBe(false)
+  press('.reset')
+  expect(camera.position.toArray()).toEqual([0, 0, 10])
+  expect(button('.reset').hidden).toBe(true)
+  expect(root.querySelector('li')!.textContent).toBe('#a0px')
+  reel.dispose()
+})
