@@ -125,7 +125,15 @@ const valueChannels: Channels<AnyValueKey> = {
   value: ({ value }) => (typeof value === 'number' ? [value] : value),
 }
 
+const shape = (value: number | readonly number[]) =>
+  typeof value === 'number' ? 'a number' : `an array of ${value.length}`
+
 export function createValueTracks(keys: readonly AnyValueKey[], portrait: boolean) {
+  const shapes = new Set(keys.flatMap(({ value, portrait }) => [value, portrait?.value ?? value].map(shape)))
+  if (shapes.size > 1) {
+    // Halfway between them is NaN, which is hard to trace back to here.
+    throw new Error(`[camreel] Every value in a list needs the same shape, but this one mixes ${[...shapes].join(' and ')}.`)
+  }
   return createTracks(orient(keys, portrait), valueChannels)
 }
 

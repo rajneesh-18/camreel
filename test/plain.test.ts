@@ -173,3 +173,13 @@ test('follows a page moved just before the frame, as smooth-scroll libraries do'
   expect(camera.position.x).toBeCloseTo(400)
   reel.dispose()
 })
+
+test('rejects values of different shapes instead of animating NaN', () => {
+  const reel = createReel({ canvas })
+  const apply = () => {}
+  expect(() => reel.value([{ at: 0, value: [1, 2, 3] }, { at: 1, value: [1, 2] }], apply)).toThrow('an array of 3 and an array of 2')
+  expect(() => reel.value([{ at: 0, value: 1, portrait: { value: [1] as never } }], apply)).toThrow('a number and an array of 1')
+  expect(() => reel.value([{ at: 0, value: [1] }, { at: 1, value: [2] }], apply)).not.toThrow()
+  expect(() => reel.value([] as { at: number; value: number }[], apply)).not.toThrow()
+  reel.dispose()
+})
