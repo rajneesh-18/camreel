@@ -96,16 +96,19 @@ export interface ReelCameraProps {
    * Default 'straight'.
    */
   path?: Path
+  /** False leaves the camera alone, so that something else, such as OrbitControls, can move it. Default true. */
+  enabled?: boolean
 }
 
 /** Moves the canvas's default camera through a list of shots. */
-export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps) {
+export function ReelCamera({ shots: given, path = 'straight', enabled = true }: ReelCameraProps) {
   // Shots edited in the debug panel, for as long as the list they came from stays.
   const [edit, setEdit] = useState<{ given: readonly Shot[]; shots: readonly Shot[] } | null>(null)
   const shots = edit?.given === given ? edit.shots : given
   const camera = useThree((state) => state.camera)
   const scroll = useScrollState()
 
+  const invalidate = useThree((state) => state.invalidate)
   const size = useThree((state) => state.size)
   const portrait = usePortrait()
 
@@ -126,7 +129,10 @@ export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps)
   }, [camera, shifts])
 
   const sample = useMemo(() => createShotTracks(shots, portrait, path), [shots, portrait, path])
-  useTracks(sample, (values) => applyShot(camera, scroll, size, values))
+  useEffect(() => invalidate(), [enabled, invalidate])
+  useTracks(sample, (values) => {
+    if (enabled) applyShot(camera, scroll, size, values)
+  })
   return null
 }
 
