@@ -91,7 +91,7 @@ Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
 | `container` | the page | A ref to the scrolling element, when the page itself doesn't scroll. It must be mounted before `<Reel>`. |
 | `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
 
-### `<ReelCamera shots path>`
+### `<ReelCamera shots path enabled onShot>`
 
 Moves the canvas's default camera. Each shot takes `at`, plus any of:
 
@@ -115,6 +115,15 @@ A property left out of a shot is interpolated between the shots that do set it.
 ```
 
 `path="orbit"` swings the camera around the look-at point instead of taking the straight line, so going from the front of a model to the back doesn't pass through it. List the shots in page order. A shot that sets `position` but not `lookAt` uses the previous shot's.
+
+`enabled={false}` lets go of the camera, for example while visitors look around by themselves. Back to `true`, it returns to the shots:
+
+```tsx
+<ReelCamera shots={shots} enabled={!exploring} />
+{exploring && <OrbitControls enableZoom={false} />}
+```
+
+`onShot={(index, shot) => …}` is called with the nearest shot at the start, and whenever that changes. Use it to highlight a menu item or play a sound.
 
 ### `<ReelGroup poses>`
 
@@ -175,6 +184,7 @@ How a key travels to the next one.
 | `'linear'` | constant speed |
 | `'settle'` | eases to a stop at both ends |
 | `'cut'` | holds, then jumps |
+| a function | your own easing, for example `(t) => t * t` to start slowly. `t` runs from 0 to 1 |
 
 ### `useReel()`
 
@@ -223,7 +233,7 @@ reel.value([{ at: '#hero', value: 0 }, { at: '#features', value: 5 }], (value) =
 | | |
 | --- | --- |
 | `createReel(options)` | `canvas` is required. `smooth` and `reducedMotion` work as on `<Reel>`, and `container` is an element. |
-| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. |
+| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. `reel.camera` takes `{ path, onShot }` as its last argument. |
 | `reel.invalidate()` | Draws again, for example after a model loads or you resize the renderer. |
 | `reel.update(delta)` | Leave out `render` and call this from your own loop instead, before you render. `delta` is in seconds. |
 | `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()` | The same as in React. |
@@ -261,7 +271,7 @@ import { ReelDebug } from 'camreel/debug'
 ## Limits
 
 - Don't anchor to `position: sticky` or `fixed` elements. Anchor to their parent instead.
-- Moves the camera, so don't combine it with `OrbitControls`.
+- Moves the camera, so `OrbitControls` only works while `<ReelCamera>` has `enabled={false}`.
 
 ## License
 

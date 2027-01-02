@@ -9,6 +9,9 @@ Added
 - A warning when a key points at a `position: sticky` or `fixed` element, which has no steady place on the page.
 - `<ReelGroup>` accepts a `ref` to its group.
 - `roll` on shots: tilt the picture, in degrees.
+- `curve` accepts your own easing function.
+- `enabled={false}` on `<ReelCamera>` hands the camera over, for example to `OrbitControls`.
+- `onShot` on `<ReelCamera>` and `reel.camera`: called when another shot becomes the nearest one.
 
 Fixed
 
