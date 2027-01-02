@@ -48,7 +48,8 @@
     "build:demo": "vite build demo",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "check:package": "node scripts/check-package.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package",
     "test:browser": "playwright test"
   },
   "peerDependencies": {
