@@ -54,6 +54,7 @@ const shotChannels: Channels<Shot & { orbit?: Vec3 }> = {
   lookAt: (shot) => shot.lookAt,
   fov: (shot) => (shot.fov === undefined ? undefined : [shot.fov]),
   zoom: (shot) => (shot.zoom === undefined ? undefined : [shot.zoom]),
+  roll: (shot) => (shot.roll === undefined ? undefined : [shot.roll]),
 }
 
 export function createShotTracks(shots: readonly Shot[], portrait: boolean, path: Path) {
@@ -62,7 +63,7 @@ export function createShotTracks(shots: readonly Shot[], portrait: boolean, path
 }
 
 export function applyShot(camera: Camera, scroll: ScrollState, size: Size, values: Values): void {
-  const { position, orbit, lookAt, fov, shift, zoom } = values
+  const { position, orbit, lookAt, fov, shift, zoom, roll } = values
   if (scroll.freeCamera) return
   scroll.lookAt = lookAt ?? null
   if (position) camera.position.fromArray(position)
@@ -72,7 +73,12 @@ export function applyShot(camera: Camera, scroll: ScrollState, size: Size, value
     camera.position.y += lookAt[1]!
     camera.position.z += lookAt[2]!
   }
-  if (lookAt) camera.lookAt(lookAt[0]!, lookAt[1]!, lookAt[2]!)
+  if (lookAt) {
+    camera.lookAt(lookAt[0]!, lookAt[1]!, lookAt[2]!)
+    // Turning the camera one way turns the picture the other. Without a look-at
+    // point nothing resets the camera, so a roll would add up frame after frame.
+    if (roll) camera.rotateZ((roll[0]! * Math.PI) / 180)
+  }
 
   const lens = camera as PerspectiveCamera | OrthographicCamera
   let changed = false

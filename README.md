@@ -100,6 +100,7 @@ Moves the canvas's default camera. Each shot takes `at`, plus any of:
 | `position`, `lookAt` | where the camera is and what it points at |
 | `fov`, `zoom` | lens settings |
 | `shift` | slides the picture across the screen to make room for text, as a fraction of its width and height: `[0.2, 0]` is right by a fifth, `[0, 0.2]` is up by a fifth |
+| `roll` | tilts the picture, in degrees clockwise; needs a `lookAt` |
 | `hold` | screens of scrolling to stay at this shot: `0.5` keeps still for half a screen |
 | `curve` | how to travel to the next shot |
 | `portrait` | replaces any of the above when the canvas is taller than it is wide |
