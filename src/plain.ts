@@ -4,7 +4,7 @@ import {
   isPortrait,
   listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type OnShot, type Path, type Size,
 } from './core.js'
-import { ScrollState, type Target } from './scroll.js'
+import { ScrollState, type Anchor, type Target } from './scroll.js'
 import type { Pose, Shot, ValueKey } from './types.js'
 
 export interface ReelOptions {
@@ -58,6 +58,8 @@ export interface Reel {
   invalidate(): void
   /** Measures every section again, after a change that keeps the page's size. */
   measure(): void
+  /** Scrolls the page to where a key with this `at` is reached. Smooth unless the visitor prefers reduced motion. */
+  scrollTo(at: Anchor, behavior?: ScrollBehavior): void
   /** An element's progress through the viewport, 0 as it enters to 1 as it leaves. */
   sectionProgress(target: Target): number
   /** Smoothed page progress, 0 to 1. */
@@ -189,6 +191,7 @@ export function createReel(options: ReelOptions): Reel {
     update,
     invalidate,
     measure: () => scroll.measure(),
+    scrollTo: scroll.scrollTo,
     sectionProgress: (target) => scroll.sectionProgress(target),
     get progress() {
       return scroll.progress

@@ -59,7 +59,7 @@ export function Reel({ children, smooth = 0.15, reducedMotion = 'cut', container
 }
 
 /** Live scroll state. Read it inside `useFrame`; it does not re-render. */
-export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced' | 'measure'>> {
+export function useReel(): Readonly<Pick<ScrollState, 'y' | 'max' | 'progress' | 'reduced' | 'measure' | 'scrollTo'>> {
   return useScrollState()
 }
 

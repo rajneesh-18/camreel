@@ -572,3 +572,16 @@ test('onShot works with a new function and new shots on every render', async () 
   await renderer.advanceFrames(2, 0.016)
   expect(onShot.mock.calls).toEqual([[0], [1]])
 })
+
+test('scrollTo jumps for visitors who prefer reduced motion', async () => {
+  reduced = true
+  const scrolled = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  let scrollTo!: ReturnType<typeof useReel>['scrollTo']
+  const Probe = () => {
+    scrollTo = useReel().scrollTo
+    return null
+  }
+  await create(<Reel><Probe /></Reel>)
+  scrollTo('#b')
+  expect(scrolled).toHaveBeenCalledWith({ top: 1000, behavior: 'auto' })
+})

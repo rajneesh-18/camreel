@@ -192,6 +192,13 @@ Live scroll state: `progress` (0 to 1), `y`, `max` and `reduced`. Read it inside
 
 It also has `measure()`. Sections are measured again whenever the page changes size, so you only need this if sections are moved or replaced and the page stays the same height, for example after a route change.
 
+`scrollTo(at)` scrolls the page to where a shot with that `at` is reached, for example when a part of the model is clicked:
+
+```tsx
+const { scrollTo } = useReel()
+<mesh onClick={() => scrollTo('#features')} />
+```
+
 ### `useSectionProgress(target)`
 
 Returns a function giving an element's progress through the viewport, from 0 as it enters to 1 as it leaves.
@@ -236,7 +243,7 @@ reel.value([{ at: '#hero', value: 0 }, { at: '#features', value: 5 }], (value) =
 | `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. `reel.camera` takes `{ path, onShot }` as its last argument. |
 | `reel.invalidate()` | Draws again, for example after a model loads or you resize the renderer. |
 | `reel.update(delta)` | Leave out `render` and call this from your own loop instead, before you render. `delta` is in seconds. |
-| `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()` | The same as in React. |
+| `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()`, `reel.scrollTo(at)` | The same as in React. |
 | `reel.dispose()` | Removes every listener and stops the loop. |
 
 Resizing the renderer and setting `camera.aspect` stay up to you. For the debug panel, call `debugReel(reel)` from `camreel/three/debug` after `reel.camera`.
