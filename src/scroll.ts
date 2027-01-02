@@ -137,6 +137,11 @@ export class ScrollState {
 
   private locate(element: HTMLElement): { top: number; height: number } {
     const { container } = this
+    const { position } = getComputedStyle(element)
+    if (position === 'sticky' || position === 'fixed') {
+      const name = element.id ? `#${element.id}` : `<${element.localName}>`
+      this.warn(`${name} is position: ${position}, so it has no steady place on the page. Point its keys at its parent instead.`)
+    }
     // SVG elements have no layout offsets, only a place on screen.
     if (!('offsetTop' in element)) {
       const { top, height } = (element as Element).getBoundingClientRect()
