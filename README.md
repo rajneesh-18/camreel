@@ -175,6 +175,7 @@ How a key travels to the next one.
 | `'linear'` | constant speed |
 | `'settle'` | eases to a stop at both ends |
 | `'cut'` | holds, then jumps |
+| a function | your own easing, for example `(t) => t * t` to start slowly. `t` runs from 0 to 1 |
 
 ### `useReel()`
 

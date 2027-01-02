@@ -525,3 +525,10 @@ test('ReelGroup hands out its group through ref', async () => {
   await renderer.unmount()
   expect(object.current).toBeNull()
 })
+
+test('a copied shot keeps a custom curve', () => {
+  const slowStart = (t: number) => t * t
+  expect(shotSource({ at: 0, curve: slowStart })).toContain('curve: slowStart,')
+  const [unnamed] = [(t: number) => t * 2]
+  expect(shotSource({ at: 0, curve: unnamed })).toMatch(/curve: \(t\) => t \* 2,/)
+})
