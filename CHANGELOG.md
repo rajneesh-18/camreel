@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added
+
+- The warning for a missing section suggests the `#` when you forgot it.
+
 Fixed
 
 - A section hidden with `display: none`, for example on phones, is skipped. Its shot used to land at the top of the page.

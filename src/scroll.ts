@@ -117,7 +117,9 @@ export class ScrollState {
       const name = typeof target === 'string' ? `"${target}"` : 'a ref'
       if (!this.warned.has(name)) {
         this.warned.add(name)
-        console.warn(`[camreel] No element found for ${name}. Its keys are skipped until it appears.`)
+        // A forgotten # is the usual slip.
+        const hint = typeof target === 'string' && document.getElementById(target) ? ` Did you mean "#${target}"?` : ''
+        console.warn(`[camreel] No element found for ${name}.${hint} Its keys are skipped until it appears.`)
       }
       return null
     }

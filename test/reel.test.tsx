@@ -472,3 +472,14 @@ test('unmounting removes every listener, also in strict mode', async () => {
   for (const type of ['scroll', 'resize', 'keydown']) expect(live.get(type), type).toBe(0)
   expect(document.querySelector('[data-camreel-debug]')).toBeNull()
 })
+
+test('suggests the # when a section name is missing it', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const renderer = await create(
+    <Reel><ReelCamera shots={[{ at: 'b', position: [0, 0, 1] }, { at: 'nowhere', position: [0, 0, 2] }]} /></Reel>,
+  )
+  await renderer.advanceFrames(1, 0.016)
+  const messages = warn.mock.calls.map(([message]) => String(message))
+  expect(messages.find((message) => message.includes('"b"'))).toContain('Did you mean "#b"?')
+  expect(messages.find((message) => message.includes('"nowhere"'))).not.toContain('Did you mean')
+})
