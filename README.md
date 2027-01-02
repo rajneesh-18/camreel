@@ -117,7 +117,7 @@ A property left out of a shot is interpolated between the shots that do set it.
 
 ### `<ReelGroup poses>`
 
-A `<group>` that moves. Each pose takes `at`, any of `position`, `rotation` and `scale`, and the same `hold`, `curve` and `portrait` as a shot. Rotation is in radians and interpolated per axis, so full turns work.
+A `<group>` that moves, and takes everything a `<group>` does, including `ref`. Each pose takes `at`, any of `position`, `rotation` and `scale`, and the same `hold`, `curve` and `portrait` as a shot. Rotation is in radians and interpolated per axis, so full turns work.
 
 ### `useReelValue(keys, apply)`
 
