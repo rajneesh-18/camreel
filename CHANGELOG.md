@@ -10,6 +10,7 @@ Fixed
 
 - A section hidden with `display: none`, for example on phones, is skipped. Its shot used to land at the top of the page.
 - Ids that aren't valid CSS, such as `#3d` or the ones React's `useId` makes, work in `at`. They used to throw.
+- Animating between values of different shapes, such as `[1, 2, 3]` and `[1, 2]`, gives a clear error. It used to pass `NaN` along.
 
 ## 0.3.0
 
