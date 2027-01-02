@@ -91,7 +91,7 @@ Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
 | `container` | the page | A ref to the scrolling element, when the page itself doesn't scroll. It must be mounted before `<Reel>`. |
 | `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
 
-### `<ReelCamera shots path>`
+### `<ReelCamera shots path enabled>`
 
 Moves the canvas's default camera. Each shot takes `at`, plus any of:
 
@@ -115,6 +115,13 @@ A property left out of a shot is interpolated between the shots that do set it.
 ```
 
 `path="orbit"` swings the camera around the look-at point instead of taking the straight line, so going from the front of a model to the back doesn't pass through it. List the shots in page order. A shot that sets `position` but not `lookAt` uses the previous shot's.
+
+`enabled={false}` lets go of the camera, for example while visitors look around by themselves. Back to `true`, it returns to the shots:
+
+```tsx
+<ReelCamera shots={shots} enabled={!exploring} />
+{exploring && <OrbitControls enableZoom={false} />}
+```
 
 ### `<ReelGroup poses>`
 
@@ -262,7 +269,7 @@ import { ReelDebug } from 'camreel/debug'
 ## Limits
 
 - Don't anchor to `position: sticky` or `fixed` elements. Anchor to their parent instead.
-- Moves the camera, so don't combine it with `OrbitControls`.
+- Moves the camera, so `OrbitControls` only works while `<ReelCamera>` has `enabled={false}`.
 
 ## License
 

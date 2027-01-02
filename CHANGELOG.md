@@ -10,6 +10,7 @@ Added
 - `<ReelGroup>` accepts a `ref` to its group.
 - `roll` on shots: tilt the picture, in degrees.
 - `curve` accepts your own easing function.
+- `enabled={false}` on `<ReelCamera>` hands the camera over, for example to `OrbitControls`.
 
 Fixed
 

@@ -532,3 +532,24 @@ test('a copied shot keeps a custom curve', () => {
   const [unnamed] = [(t: number) => t * 2]
   expect(shotSource({ at: 0, curve: unnamed })).toMatch(/curve: \(t\) => t \* 2,/)
 })
+
+test('enabled={false} leaves the camera to something else', async () => {
+  let camera!: PerspectiveCamera
+  const Probe = () => {
+    camera = useThree((state) => state.camera) as PerspectiveCamera
+    return null
+  }
+  const shots = [{ at: 0, position: [0, 0, 5] }, { at: 1, position: [0, 0, 9] }] as const
+  const scene = (enabled: boolean) => <Reel smooth={0}><ReelCamera shots={shots} enabled={enabled} /><Probe /></Reel>
+  const renderer = await create(scene(true))
+  await renderer.advanceFrames(1, 0.016)
+  expect(camera.position.z).toBe(5)
+  await renderer.update(scene(false))
+  camera.position.set(1, 2, 3)
+  scrollTo(2000)
+  await renderer.advanceFrames(2, 0.016)
+  expect(camera.position.toArray()).toEqual([1, 2, 3])
+  await renderer.update(scene(true))
+  await renderer.advanceFrames(1, 0.016)
+  expect(camera.position.toArray()).toEqual([0, 0, 9])
+})
