@@ -6,8 +6,9 @@ import {
 } from 'react'
 import type { Group, PerspectiveCamera } from 'three'
 import {
-  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createValueTracks, isPortrait,
-  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type Path, type Values,
+  applyPose, applyShot, applyValue, createPoseTracks, createShotTracks, createShotWatcher, createValueTracks,
+  isPortrait,
+  listen, usesShift, watchReducedMotion, type AnyValueKey, type ApplyValue, type OnShot, type Path, type Values,
 } from './core.js'
 import { ScrollState, type Target } from './scroll.js'
 import type { Pose, Shot, ValueKey } from './types.js'
@@ -98,10 +99,12 @@ export interface ReelCameraProps {
   path?: Path
   /** False leaves the camera alone, so that something else, such as OrbitControls, can move it. Default true. */
   enabled?: boolean
+  /** Called with the nearest shot at the start, and whenever that changes. */
+  onShot?: OnShot
 }
 
 /** Moves the canvas's default camera through a list of shots. */
-export function ReelCamera({ shots: given, path = 'straight', enabled = true }: ReelCameraProps) {
+export function ReelCamera({ shots: given, path = 'straight', enabled = true, onShot }: ReelCameraProps) {
   // Shots edited in the debug panel, for as long as the list they came from stays.
   const [edit, setEdit] = useState<{ given: readonly Shot[]; shots: readonly Shot[] } | null>(null)
   const shots = edit?.given === given ? edit.shots : given
@@ -123,6 +126,7 @@ export function ReelCamera({ shots: given, path = 'straight', enabled = true }: 
     }
   }, [scroll, given, shots, portrait])
 
+  const [watch] = useState(createShotWatcher)
   const shifts = usesShift(shots)
   useLayoutEffect(() => {
     if (shifts) return () => (camera as PerspectiveCamera).clearViewOffset()
@@ -132,6 +136,7 @@ export function ReelCamera({ shots: given, path = 'straight', enabled = true }: 
   useEffect(() => invalidate(), [enabled, invalidate])
   useTracks(sample, (values) => {
     if (enabled) applyShot(camera, scroll, size, values)
+    if (onShot) watch(shots, scroll, onShot)
   })
   return null
 }

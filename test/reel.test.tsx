@@ -553,3 +553,22 @@ test('enabled={false} leaves the camera to something else', async () => {
   await renderer.advanceFrames(1, 0.016)
   expect(camera.position.toArray()).toEqual([0, 0, 9])
 })
+
+test('onShot works with a new function and new shots on every render', async () => {
+  const onShot = vi.fn()
+  const scene = () => (
+    <Reel smooth={0}>
+      <ReelCamera
+        shots={[{ at: '#a', position: [0, 0, 1] }, { at: '#b', position: [0, 0, 2] }]}
+        onShot={(index) => onShot(index)}
+      />
+    </Reel>
+  )
+  const renderer = await create(scene())
+  await renderer.advanceFrames(2, 0.016)
+  await renderer.update(scene())
+  await renderer.advanceFrames(2, 0.016)
+  scrollTo(1000)
+  await renderer.advanceFrames(2, 0.016)
+  expect(onShot.mock.calls).toEqual([[0], [1]])
+})

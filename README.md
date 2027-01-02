@@ -91,7 +91,7 @@ Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
 | `container` | the page | A ref to the scrolling element, when the page itself doesn't scroll. It must be mounted before `<Reel>`. |
 | `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
 
-### `<ReelCamera shots path enabled>`
+### `<ReelCamera shots path enabled onShot>`
 
 Moves the canvas's default camera. Each shot takes `at`, plus any of:
 
@@ -122,6 +122,8 @@ A property left out of a shot is interpolated between the shots that do set it.
 <ReelCamera shots={shots} enabled={!exploring} />
 {exploring && <OrbitControls enableZoom={false} />}
 ```
+
+`onShot={(index, shot) => …}` is called with the nearest shot at the start, and whenever that changes. Use it to highlight a menu item or play a sound.
 
 ### `<ReelGroup poses>`
 
@@ -231,7 +233,7 @@ reel.value([{ at: '#hero', value: 0 }, { at: '#features', value: 5 }], (value) =
 | | |
 | --- | --- |
 | `createReel(options)` | `canvas` is required. `smooth` and `reducedMotion` work as on `<Reel>`, and `container` is an element. |
-| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. |
+| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. `reel.camera` takes `{ path, onShot }` as its last argument. |
 | `reel.invalidate()` | Draws again, for example after a model loads or you resize the renderer. |
 | `reel.update(delta)` | Leave out `render` and call this from your own loop instead, before you render. `delta` is in seconds. |
 | `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()` | The same as in React. |
