@@ -28,7 +28,7 @@ const css = `
   li button:hover { background: #262c29; }
   li button[aria-current=true] { background: #f0a040; color: #191d1b; }
   li button:disabled { color: #ff9d8a; cursor: default; }
-  .actions { display: flex; gap: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
   .actions button { flex: 1 auto; padding: 6px; white-space: nowrap; border: 1px solid #59615d; background: #262c29; }
   .actions button:hover { background: #353c38; }
   .lens { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -57,6 +57,7 @@ export function createPanel(
         <button class="move" type="button">Move camera</button>
         <button class="copy" type="button">Copy shot</button>
         <button class="copy-all" type="button">Copy all</button>
+        <button class="reset" type="button" hidden>Reset</button>
       </div>
       <div class="free" hidden>
         <label class="lens">Lens <input type="range" min="10" max="100" step="1" /><output></output></label>
@@ -74,6 +75,7 @@ export function createPanel(
   const copy = find<HTMLButtonElement>('.copy')
   const keep = find<HTMLButtonElement>('.keep')
   const copyAll = find<HTMLButtonElement>('.copy-all')
+  const reset = find<HTMLButtonElement>('.reset')
   const idle = find('.idle')
   const free = find('.free')
   const lens = find<HTMLInputElement>('.lens input')
@@ -91,11 +93,17 @@ export function createPanel(
   // Places in the list that were changed here and aren't in the code yet.
   let edited = new Set<number>()
   let editedShots: readonly Shot[] | null = null
+  // The list as the code has it.
+  let original: readonly Shot[] = []
   const timers = new Set<ReturnType<typeof setTimeout>>()
 
   function buildRows() {
     shots = scroll.shots
-    if (shots !== editedShots) edited = new Set()
+    if (shots !== editedShots) {
+      edited = new Set()
+      original = shots
+    }
+    reset.hidden = !edited.size
     version = scroll.version
     rows = shots.map((shot, i) => {
       const y = scroll.resolve(shot.at)
@@ -109,7 +117,7 @@ export function createPanel(
       button.disabled = y === null
       button.onclick = () => {
         setFree(false)
-        if (y !== null) scroll.scrollTo(y)
+        if (y !== null) scroll.scrollToOffset(y)
       }
       return { shot, y, button, hidden: false }
     })
@@ -188,7 +196,7 @@ export function createPanel(
     editedShots = scroll.shots.map((old, i) => (i === index ? shot : newFov ? { ...old, fov: saved!.fov } : old))
     scroll.editShots(editedShots)
     // Show the shot as it will be seen, not from wherever the page was.
-    scroll.scrollTo(rows[index]!.y!)
+    scroll.scrollToOffset(rows[index]!.y!)
   }
 
   async function copyText(button: HTMLButtonElement, text: string) {
@@ -214,6 +222,10 @@ export function createPanel(
   }
 
   move.onclick = () => setFree(true)
+  reset.onclick = () => {
+    scroll.editShots?.(original)
+    move.focus() // the button is about to hide
+  }
   keep.onclick = keepShot
   find('.side').onclick = () => find('.panel').classList.toggle('left')
   find('.cancel').onclick = () => setFree(false)

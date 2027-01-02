@@ -87,8 +87,17 @@ export class ScrollState {
   /** Set by Reel to request a frame. */
   onMeasure = () => {}
 
-  scrollTo(top: number): void {
-    ;(this.container ?? window).scrollTo({ top })
+  /**
+   * Scrolls the page to where a key with this `at` is reached. Scrolls smoothly,
+   * except for visitors who prefer reduced motion. An arrow function, like `measure`.
+   */
+  scrollTo = (at: Anchor, behavior: ScrollBehavior = this.reduced ? 'auto' : 'smooth'): void => {
+    const top = this.resolve(at)
+    if (top !== null) this.scrollToOffset(top, behavior)
+  }
+
+  scrollToOffset(top: number, behavior?: ScrollBehavior): void {
+    ;(this.container ?? window).scrollTo({ top, behavior })
   }
 
   /** Moves `y` toward the page offset. Returns true while still moving. */

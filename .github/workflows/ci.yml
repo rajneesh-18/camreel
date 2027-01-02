@@ -20,10 +20,23 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run check:package
       - run: npm run build:demo
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with: { path: demo/dist }
+  oldest:
+    # The lowest versions package.json says camreel works with.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: >
+          npm install --no-save --legacy-peer-deps
+          three@0.156.0 react@19.0.0 react-dom@19.0.0 @react-three/fiber@9.0.0 use-sync-external-store@1.4.0
+      - run: npm test
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,7 +60,7 @@ jobs:
         with: { name: 'browser-${{ matrix.project }}', path: e2e/results }
   demo:
     if: github.ref == 'refs/heads/main'
-    needs: [check, browsers]
+    needs: [check, oldest, browsers]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }

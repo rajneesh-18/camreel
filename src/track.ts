@@ -8,6 +8,8 @@ export type Curve =
   | 'settle'
   /** Holds, then jumps at the next key. */
   | 'cut'
+  /** Your own easing: takes the progress to the next key, 0 to 1, and returns how far along to be. */
+  | ((t: number) => number)
 
 export interface TrackKey {
   y: number
@@ -54,11 +56,11 @@ export function compileTrack(input: readonly TrackKey[]): Sampler | null {
 
     const t2 = t * t
     const t3 = t2 * t
-    const settle = 3 * t2 - 2 * t3
+    const eased = typeof curve === 'function' ? curve(t) : curve === 'linear' ? t : 3 * t2 - 2 * t3
     for (let c = 0; c < a.value.length; c++) {
       const from = a.value[c]!
       const to = b.value[c]!
-      out[c] = from + (to - from) * (curve === 'linear' ? t : settle)
+      out[c] = from + (to - from) * eased
       if (curve === 'smooth') {
         out[c]! += span * ((t3 - 2 * t2 + t) * tangents[i]![c]! + (t3 - t2) * tangents[i + 1]![c]!)
       }

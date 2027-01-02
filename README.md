@@ -91,7 +91,7 @@ Tracks page scroll for everything inside it. Goes inside `<Canvas>`.
 | `container` | the page | A ref to the scrolling element, when the page itself doesn't scroll. It must be mounted before `<Reel>`. |
 | `reducedMotion` | `'cut'` | `'cut'` jumps between keys for visitors who prefer reduced motion. `'ignore'` animates anyway. |
 
-### `<ReelCamera shots path>`
+### `<ReelCamera shots path enabled onShot>`
 
 Moves the canvas's default camera. Each shot takes `at`, plus any of:
 
@@ -115,6 +115,15 @@ A property left out of a shot is interpolated between the shots that do set it.
 ```
 
 `path="orbit"` swings the camera around the look-at point instead of taking the straight line, so going from the front of a model to the back doesn't pass through it. List the shots in page order. A shot that sets `position` but not `lookAt` uses the previous shot's.
+
+`enabled={false}` lets go of the camera, for example while visitors look around by themselves. Back to `true`, it returns to the shots:
+
+```tsx
+<ReelCamera shots={shots} enabled={!exploring} />
+{exploring && <OrbitControls enableZoom={false} />}
+```
+
+`onShot={(index, shot) => …}` is called with the nearest shot at the start, and whenever that changes. Use it to highlight a menu item or play a sound.
 
 ### `<ReelGroup poses>`
 
@@ -175,12 +184,20 @@ How a key travels to the next one.
 | `'linear'` | constant speed |
 | `'settle'` | eases to a stop at both ends |
 | `'cut'` | holds, then jumps |
+| a function | your own easing, for example `(t) => t * t` to start slowly. `t` runs from 0 to 1 |
 
 ### `useReel()`
 
 Live scroll state: `progress` (0 to 1), `y`, `max` and `reduced`. Read it inside `useFrame`; it never causes a re-render.
 
 It also has `measure()`. Sections are measured again whenever the page changes size, so you only need this if sections are moved or replaced and the page stays the same height, for example after a route change.
+
+`scrollTo(at)` scrolls the page to where a shot with that `at` is reached, for example when a part of the model is clicked:
+
+```tsx
+const { scrollTo } = useReel()
+<mesh onClick={() => scrollTo('#features')} />
+```
 
 ### `useSectionProgress(target)`
 
@@ -223,10 +240,10 @@ reel.value([{ at: '#hero', value: 0 }, { at: '#features', value: 5 }], (value) =
 | | |
 | --- | --- |
 | `createReel(options)` | `canvas` is required. `smooth` and `reducedMotion` work as on `<Reel>`, and `container` is an element. |
-| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. |
+| `reel.camera`, `reel.object`, `reel.value` | Each returns a function that stops it. `reel.camera` takes `{ path, onShot }` as its last argument. |
 | `reel.invalidate()` | Draws again, for example after a model loads or you resize the renderer. |
 | `reel.update(delta)` | Leave out `render` and call this from your own loop instead, before you render. `delta` is in seconds. |
-| `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()` | The same as in React. |
+| `reel.progress`, `reel.sectionProgress(target)`, `reel.measure()`, `reel.scrollTo(at)` | The same as in React. |
 | `reel.dispose()` | Removes every listener and stops the loop. |
 
 Resizing the renderer and setting `camera.aspect` stay up to you. For the debug panel, call `debugReel(reel)` from `camreel/three/debug` after `reel.camera`.
@@ -249,7 +266,7 @@ import { ReelDebug } from 'camreel/debug'
 1. Click a shot in the panel to scroll to it.
 2. Press **Move camera**. Drag to orbit, right-drag to pan, scroll to zoom, and use **Lens** to change the field of view.
 3. Press **Keep**. The page uses the new shot straight away, so you can scroll and see how it flows. In a tall window, this changes the shot's `portrait` settings.
-4. Press **Copy shot** or **Copy all** and paste the result into your code. Kept shots are lost when the page reloads.
+4. Press **Copy shot** or **Copy all** and paste the result into your code. Kept shots are lost when the page reloads, or when you press **Reset**.
 
 `import.meta.env.DEV` is Vite's flag; use `process.env.NODE_ENV !== 'production'` elsewhere. [Try it in the demo](https://rajneesh-18.github.io/camreel/?debug).
 
@@ -261,7 +278,7 @@ import { ReelDebug } from 'camreel/debug'
 ## Limits
 
 - Don't anchor to `position: sticky` or `fixed` elements. Anchor to their parent instead.
-- Moves the camera, so don't combine it with `OrbitControls`.
+- Moves the camera, so `OrbitControls` only works while `<ReelCamera>` has `enabled={false}`.
 
 ## License
 
