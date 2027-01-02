@@ -1,8 +1,8 @@
-import { StrictMode } from 'react'
+import { createRef, StrictMode } from 'react'
 // @vitest-environment jsdom
 import { act, useThree } from '@react-three/fiber'
 import { create } from '@react-three/test-renderer'
-import { AnimationClip, AnimationMixer, Object3D, Vector3, VectorKeyframeTrack, type PerspectiveCamera } from 'three'
+import { AnimationClip, AnimationMixer, type Group, Object3D, Vector3, VectorKeyframeTrack, type PerspectiveCamera } from 'three'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReelDebug } from '../src/debug.js'
 import { editShot, shotSource, shotsSource } from '../src/format.js'
@@ -506,4 +506,22 @@ test('finds ids that are not valid CSS, and survives a selector that makes no se
   await renderer.advanceFrames(1, 0.016)
   expect(camera.position.z).toBe(2)
   expect(warn.mock.calls.some(([message]) => String(message).includes('"##"'))).toBe(true)
+})
+
+test('ReelGroup hands out its group through ref', async () => {
+  const object = createRef<Group>()
+  const callback = vi.fn()
+  const poses = [{ at: 0, position: [1, 2, 3] }] as const
+  const renderer = await create(
+    <Reel smooth={0}>
+      <ReelGroup ref={object} poses={poses} name="first" />
+      <ReelGroup ref={callback} poses={poses} />
+    </Reel>,
+  )
+  await renderer.advanceFrames(1, 0.016)
+  expect(object.current!.name).toBe('first')
+  expect(object.current!.position.toArray()).toEqual([1, 2, 3])
+  expect(callback.mock.calls[0]![0].isGroup).toBe(true)
+  await renderer.unmount()
+  expect(object.current).toBeNull()
 })

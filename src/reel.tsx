@@ -1,8 +1,8 @@
 'use client'
 import { useFrame, useThree, type ThreeElements } from '@react-three/fiber'
 import {
-  createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type ReactNode, type RefObject,
+  createContext, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
+  type ReactNode, type Ref, type RefObject,
 } from 'react'
 import type { Group, PerspectiveCamera } from 'three'
 import {
@@ -130,11 +130,12 @@ export function ReelCamera({ shots: given, path = 'straight' }: ReelCameraProps)
   return null
 }
 
-export type ReelGroupProps = Omit<ThreeElements['group'], 'ref'> & { poses: readonly Pose[] }
+export type ReelGroupProps = ThreeElements['group'] & { poses: readonly Pose[] }
 
 /** A group that moves through a list of poses as the page scrolls. */
-export function ReelGroup({ poses, ...props }: ReelGroupProps) {
+export function ReelGroup({ poses, ref, ...props }: ReelGroupProps) {
   const group = useRef<Group>(null)
+  useImperativeHandle(ref as Ref<Group>, () => group.current!, [])
   const portrait = usePortrait()
   const sample = useMemo(() => createPoseTracks(poses, portrait), [poses, portrait])
   useTracks(sample, (values) => {
